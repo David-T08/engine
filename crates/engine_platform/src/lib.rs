@@ -1,0 +1,96 @@
+use engine_core::input::Input;
+use winit::application::ApplicationHandler;
+use winit::event::WindowEvent;
+use winit::event_loop::{ActiveEventLoop, EventLoop};
+use winit::window::{Window, WindowId};
+
+use crate::window::PlatformWindow;
+
+pub mod input;
+pub mod window;
+
+pub trait Application {
+    fn init(&mut self, window: PlatformWindow);
+    fn resize(&mut self, width: u32, height: u32);
+    fn frame(&mut self, input: &Input);
+}
+
+struct PlatformApp<T: Application> {
+    app: T,
+    window: Option<PlatformWindow>,
+    input: Input,
+}
+
+impl<T: Application> ApplicationHandler for PlatformApp<T> {
+    fn resumed(&mut self, event_loop: &ActiveEventLoop) {
+        if self.window.is_some() {
+            return;
+        }
+
+        println!("resumed");
+        let window = PlatformWindow::new(
+            event_loop
+                .create_window(Window::default_attributes())
+                .expect("failed to create window"),
+        );
+
+        self.app.init(window.clone());
+        window.request_redraw();
+        self.window = Some(window);
+    }
+
+    fn window_event(&mut self, event_loop: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
+        match event {
+            WindowEvent::CloseRequested => event_loop.exit(),
+
+            WindowEvent::Resized(size) => {
+                self.app.resize(size.width, size.height);
+            }
+
+            WindowEvent::Focused(false) => self.input.clear(),
+
+            WindowEvent::KeyboardInput {
+                event,
+                is_synthetic,
+                ..
+            } => {
+                let pressed = event.state.is_pressed();
+
+                if is_synthetic && pressed {
+                    return;
+                }
+
+                if let Some(key) = input::translate_key(event.physical_key) {
+                    if pressed {
+                        self.input.key_down(key);
+                    } else {
+                        self.input.key_up(key);
+                    }
+                }
+            }
+
+            WindowEvent::RedrawRequested => {
+                self.app.frame(&self.input);
+                self.input.next_frame();
+
+                if let Some(window) = &self.window {
+                    window.request_redraw();
+                }
+            }
+
+            _ => {}
+        }
+    }
+}
+
+pub fn run<T: Application>(app: T) {
+    let event_loop = EventLoop::new().expect("failed to create event loop");
+
+    let mut platform = PlatformApp {
+        app,
+        window: None,
+        input: Input::new(),
+    };
+
+    event_loop.run_app(&mut platform).expect("event loop error");
+}

@@ -1,0 +1,6 @@
+[env]
+RUST_LOG = "warn,engine=debug,sandbox=debug,wgpu=info,wgpu_core=info,wgpu_hal=info"
+RUST_BACKTRACE = "1"
+
+[alias]
+sb = "run -p sandbox"

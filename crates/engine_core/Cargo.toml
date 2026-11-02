@@ -1,0 +1,12 @@
+[package]
+name = "engine_core"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+glam = "0.34.1"
+hecs = "0.11.2"
+log = "0.4.34"
+strum = { version = "0.28.0", features = ["derive"] }
+
+engine_assets.workspace = true

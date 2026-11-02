@@ -1,0 +1,21 @@
+[
+  {
+    "label": "Debug sandbox",
+    "adapter": "CodeLLDB",
+    "request": "launch",
+    "build": {
+      "command": "cargo",
+      "args": ["build", "-p", "sandbox"]
+    },
+    "program": "$ZED_WORKTREE_ROOT/target/debug/sandbox",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "sourceLanguages": ["rust"],
+    "initCommands": [
+      "settings set target.process.thread.step-avoid-regexp '^<?(std|core|alloc|winit)::'"
+    ],
+    "env": {
+      "RUST_LOG": "warn,engine=debug,sandbox=debug,wgpu=info,wgpu_core=info,wgpu_hal=info",
+      "RUST_BACKTRACE": "1"
+    }
+  }
+]
