@@ -2,6 +2,7 @@ pub mod function_system;
 pub mod param;
 pub mod commands;
 
+#[cfg(test)]
 mod tests;
 
 use super::prelude::*;

@@ -5,6 +5,7 @@ use std::time::Instant;
 
 static START: OnceLock<Instant> = OnceLock::new();
 
+use engine_core::scheduler::ScheduleId::First;
 use engine_core::scheduler::Scheduler;
 use engine_ecs::resource::Resource;
 use engine_platform::Application;
@@ -97,6 +98,12 @@ impl AppBuilder {
 
     pub fn init_resource<R: Resource>(mut self, res: R) -> Self {
         self.world.insert_resource(res);
+        self
+    }
+
+    pub fn add_message<M: Message>(mut self) -> Self {
+        self.world.insert_resource(Messages::<M>::default());
+        self.scheduler.add_system(First, engine_ecs::message::update_messages::<M>);
         self
     }
 
