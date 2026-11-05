@@ -15,6 +15,12 @@ impl<Q: hecs::Query + 'static> SystemParam for Query<'_, Q> {
     }
 }
 
+impl<'w, Q: hecs::Query> Query<'w, Q> {
+    pub fn iter(&mut self) -> hecs::QueryIter<'_, Q> {
+        self.borrow.iter()
+    }
+}
+
 impl<'a, 'w, Q: hecs::Query> IntoIterator for &'a mut Query<'w, Q> {
     type Item = <hecs::QueryIter<'a, Q> as Iterator>::Item;
     type IntoIter = hecs::QueryIter<'a, Q>;
