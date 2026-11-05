@@ -1,11 +1,11 @@
 use engine_assets::server::AssetServer;
-use hecs::World;
+use engine_ecs::prelude::*;
 
 use crate::camera::Camera;
 use crate::input::Input;
 
 pub struct Context {
-    pub world: hecs::World,
+    pub world: World,
     pub input: Input,
 
     pub assets: AssetServer,

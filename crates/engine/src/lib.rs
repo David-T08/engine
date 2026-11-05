@@ -1,4 +1,3 @@
-use std::collections::HashMap;
 use std::io::Write;
 use std::process::exit;
 use std::sync::OnceLock;
@@ -6,12 +5,14 @@ use std::time::Instant;
 
 static START: OnceLock<Instant> = OnceLock::new();
 
-use engine_assets::{Handle, Image, Model};
+use engine_core::scheduler::Scheduler;
+use engine_ecs::resource::Resource;
 use engine_platform::Application;
 use engine_platform::window::PlatformWindow;
 use engine_render::instance::mesh::MeshInstance;
 use engine_render::{DrawList, Renderer, TextureId};
 use engine_util::IdVec;
+
 use prelude::*;
 
 use crate::gpu_assets::LoadedModel;
@@ -22,7 +23,11 @@ pub mod prelude {
     pub use engine_core::components::*;
     pub use engine_core::context::Context;
     pub use engine_core::input::{Input, KeyCode};
+    pub use engine_core::scheduler::{ScheduleId};
     pub use glam::{Quat, Vec2, Vec3};
+
+    pub use engine_ecs::prelude::*; 
+    pub use engine_assets::prelude::*;
 
     pub use crate::App;
 }
@@ -33,23 +38,31 @@ pub struct App {
     renderer: Option<Renderer>,
     draw_list: DrawList,
 
-    context: Context,
-    cam_controller: CameraController,
+    // context: Context,
+    // cam_controller: CameraController,
 
     models: IdVec<Handle<Model>, LoadedModel>,
     textures: IdVec<Handle<Image>, TextureId>,
+    scheduler: Scheduler,
+    world: World,
 }
 
 impl App {
     pub fn builder() -> AppBuilder {
+        let mut world = World::new();
+        
         AppBuilder {
             title: "Engine".into(),
+            scheduler: Scheduler::new(),
+            world,
         }
     }
 }
 
 pub struct AppBuilder {
     title: String,
+    scheduler: Scheduler,
+    world: World
 }
 
 impl AppBuilder {
@@ -58,90 +71,54 @@ impl AppBuilder {
         self
     }
 
+    pub fn add_system<M, S>(mut self, id: ScheduleId, system: S) -> Self
+    where
+        S: IntoSystem<M>,
+        S::System: 'static,
+    {
+        self.scheduler.add_system(id, system);
+        self
+    }
+
+    pub fn startup<M, S>(self, system: S) -> Self
+    where
+        S: IntoSystem<M>,
+        S::System: 'static,
+    {
+        self.add_system(ScheduleId::Startup, system)
+    }
+
+    pub fn update<M, S>(self, system: S) -> Self
+    where
+        S: IntoSystem<M>,
+        S::System: 'static,
+    {
+        self.add_system(ScheduleId::Update, system)
+    }
+
+    pub fn init_resource<R: Resource>(mut self, res: R) -> Self {
+        self.world.insert_resource(res);
+        self
+    }
+
     pub fn run(self) {
         let app = App {
-            context: Context::new(),
+            world: self.world,
             title: self.title,
             window: None,
             renderer: None,
 
-            cam_controller: CameraController::new(0.002),
+            // cam_controller: CameraController::new(0.002),
             draw_list: DrawList::new(),
 
             textures: IdVec::new(),
             models: IdVec::new(),
+            scheduler: self.scheduler
         };
 
         init_logging();
 
         engine_platform::run(app)
-    }
-}
-
-struct CameraController {
-    speed: f32,
-    is_forward_pressed: bool,
-    is_backward_pressed: bool,
-    is_left_pressed: bool,
-    is_right_pressed: bool,
-}
-
-impl CameraController {
-    fn new(speed: f32) -> Self {
-        Self {
-            speed,
-            is_forward_pressed: false,
-            is_backward_pressed: false,
-            is_left_pressed: false,
-            is_right_pressed: false,
-        }
-    }
-
-    fn handle_key(&mut self, code: KeyCode, is_pressed: bool) -> bool {
-        match code {
-            KeyCode::W | KeyCode::Up => {
-                self.is_forward_pressed = is_pressed;
-                true
-            }
-            KeyCode::A | KeyCode::Left => {
-                self.is_left_pressed = is_pressed;
-                true
-            }
-            KeyCode::S | KeyCode::Down => {
-                self.is_backward_pressed = is_pressed;
-                true
-            }
-            KeyCode::D | KeyCode::Right => {
-                self.is_right_pressed = is_pressed;
-                true
-            }
-            _ => false,
-        }
-    }
-
-    fn update_camera(&self, camera: &mut Camera) {
-        let forward = camera.target - camera.eye;
-        let forward_norm = forward.normalize();
-        let forward_mag = forward.length();
-
-        if self.is_forward_pressed && forward_mag > self.speed {
-            camera.eye += forward_norm * self.speed;
-        }
-        if self.is_backward_pressed {
-            camera.eye -= forward_norm * self.speed;
-        }
-
-        let right = forward_norm.cross(camera.up);
-
-        let forward = camera.target - camera.eye;
-        let forward_mag = forward.length();
-
-        if self.is_right_pressed {
-            camera.eye = camera.target - (forward + right * self.speed).normalize() * forward_mag;
-        }
-        if self.is_left_pressed {
-            camera.eye = camera.target - (forward - right * self.speed).normalize() * forward_mag;
-        }
     }
 }
 
@@ -161,27 +138,13 @@ impl Application for App {
         self.renderer = Some(renderer);
         self.window = Some(window);
 
-        let suzanne = self.context.assets.load_model("assets/suzanne.obj");
-        let homer = self.context.assets.load_model("assets/homer.obj");
-        let spot = self
-            .context
-            .assets
-            .load_model("assets/spot/spot_triangulated.obj");
+        self.world.insert_resource(Input::new());
+        self.world.insert_resource(AssetServer::new(Filter::Nearest));
 
-        let _homer_scale = 2.5;
-        let _homer_center = Vec3::new(0.499, 0.576, 0.492);
+        self.scheduler.run(ScheduleId::Startup, &mut self.world);
+        // self.world.
 
-        let rotation = Quat::from_rotation_y(std::f32::consts::PI);
-        let center = Vec3::new(0.0, 0.108, 0.190);
-
-        self.context.world.spawn((
-            Transform {
-                position: -(rotation * center),
-                rotation,
-                scale: Vec3::ONE,
-            },
-            ModelRef(spot),
-        ));
+        
 
         // self.context.world.spawn((
         //     Transform {
@@ -204,69 +167,44 @@ impl Application for App {
         //         ));
         //     }
         // }
-
-        dbg!(suzanne);
     }
 
     fn frame(&mut self, input: &Input) {
-        self.context.input = *input;
-
-        self.context.assets.process_pending();
+        *self.world.resource_mut::<Input>() = *input;
+        // self.world.resource_mut::<Time>().update();
+        self.world.resource_mut::<AssetServer>().process_pending();
+    
         self.build_gpu_assets();
 
-        for key in [KeyCode::A, KeyCode::W, KeyCode::S, KeyCode::D] {
-            self.cam_controller
-                .handle_key(key, self.context.input.held(key));
-        }
+        self.scheduler.run(ScheduleId::PreUpdate, &mut self.world);
+        self.scheduler.run(ScheduleId::Update, &mut self.world);
+        self.scheduler.run(ScheduleId::PostUpdate, &mut self.world);
 
-        self.cam_controller.update_camera(&mut self.context.camera);
-        self.draw_list.view_proj = self.context.camera.build_view_projection_matrix();
-        self.draw_list.clear();
+        // for key in [KeyCode::A, KeyCode::W, KeyCode::S, KeyCode::D] {
+        //     self.cam_controller
+        //         .handle_key(key, self.context.input.held(key));
+        // }
 
-        if let Some(renderer) = self.renderer.as_mut() {
-            if self.context.input.pressed(KeyCode::F1) {
-                renderer.toggle_wireframe();
-            };
+        // self.cam_controller.update_camera(&mut self.context.camera);
 
-            for (transform, model_ref, material_override) in
-                self.context
-                    .world
-                    .query_mut::<(&Transform, &ModelRef, Option<&MaterialOverride>)>()
-            {
-                let Some(loaded) = self.models.get(model_ref.0) else {
-                    continue;
-                };
+        self.extract();
 
-                let override_texture =
-                    material_override.and_then(|o| self.textures.get(o.texture).copied());
+        let Some(renderer) = self.renderer.as_mut() else {
+            return;
+        };
 
-                let model = transform.to_matrix();
-                for &(mesh, image) in &loaded.parts {
-                    let texture = override_texture
-                        .or_else(|| image.and_then(|h| self.textures.get(h).copied()))
-                        .unwrap_or(TextureId::MISSING);
-
-                    self.draw_list.meshes.push(MeshInstance {
-                        mesh,
-                        texture,
-                        model,
-                    });
-                }
-            }
-
-            match renderer.render(&self.draw_list) {
-                Ok(_) => {}
-                Err(e) => {
-                    log::error!("{e}");
-                    exit(1)
-                }
+        match renderer.render(&self.draw_list) {
+            Ok(_) => {}
+            Err(e) => {
+                log::error!("{e}");
+                exit(1)
             }
         }
     }
 
     fn resize(&mut self, width: u32, height: u32) {
         if let Some(r) = self.renderer.as_mut() {
-            self.context.camera.aspect = width as f32 / height as f32;
+            self.world.resource_mut::<Camera>().aspect = width as f32 / height as f32;
             r.resize(width, height);
         }
     }
@@ -278,16 +216,18 @@ impl App {
             return;
         };
 
-        for handle in self.context.assets.images.take_newly_loaded() {
-            let Some(image) = self.context.assets.images.get(handle) else {
+        let mut assets = self.world.resource_mut::<AssetServer>();
+
+        for handle in assets.images.take_newly_loaded() {
+            let Some(image) = assets.images.get(handle) else {
                 continue;
             };
             let texture_id = renderer.upload_texture(image);
             self.textures.insert(handle, texture_id);
         }
 
-        for handle in self.context.assets.models.take_newly_loaded() {
-            let Some(model) = self.context.assets.models.get(handle) else {
+        for handle in assets.models.take_newly_loaded() {
+            let Some(model) = assets.models.get(handle) else {
                 continue;
             };
 
@@ -307,6 +247,35 @@ impl App {
                 .collect();
 
             self.models.insert(handle, LoadedModel { parts });
+        }
+    }
+
+    fn extract(&mut self) {
+        self.draw_list.clear();
+
+        self.draw_list.view_proj = self.world.resource::<Camera>().build_view_projection_matrix();
+
+        for (transform, model_ref, material_override) in self
+            .world
+            .entities()
+            .query::<(&Transform, &ModelRef, Option<&MaterialOverride>)>()
+            .iter()
+        {
+            let Some(loaded) = self.models.get(model_ref.0) else {
+                continue;
+            };
+
+            let model = transform.to_matrix();
+            let override_texture = material_override
+                .and_then(|o| self.textures.get(o.texture).copied());
+
+            for &(mesh, image) in &loaded.parts {
+                let texture = override_texture
+                    .or_else(|| image.and_then(|h| self.textures.get(h).copied()))
+                    .unwrap_or(TextureId::MISSING);
+
+                self.draw_list.meshes.push(MeshInstance { mesh, texture, model });
+            }
         }
     }
 }

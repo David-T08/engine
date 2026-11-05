@@ -9,10 +9,13 @@ pollster = "1.0.1"
 thiserror = "2.0.21"
 bytemuck = { version = "1.25.2", features = ["derive"] }
 glam = "0.34.1"
+hecs = "0.11.2"
+variadics_please = "2.0.0"
 
 engine_core = { path = "crates/engine_core" }
 engine_platform = { path = "crates/engine_platform" }
 engine_render = { path = "crates/engine_render" }
 engine_assets = { path = "crates/engine_assets" }
 engine_util = { path = "crates/engine_util" }
+engine_ecs = { path = "crates/engine_ecs" }
 engine = { path = "crates/engine" }

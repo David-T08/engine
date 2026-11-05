@@ -9,6 +9,7 @@ engine_platform.workspace = true
 engine_render.workspace = true
 engine_assets.workspace = true
 engine_util.workspace = true
+engine_ecs.workspace = true
 
 env_logger = "0.11.11"
 glam = "0.34.1"

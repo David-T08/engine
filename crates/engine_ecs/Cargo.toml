@@ -1,0 +1,9 @@
+[package]
+name = "engine_ecs"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+atomic_refcell = "0.1.14"
+hecs.workspace = true
+variadics_please.workspace = true

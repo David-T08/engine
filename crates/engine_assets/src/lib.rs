@@ -6,11 +6,17 @@ pub mod mesh;
 pub mod model;
 pub mod server;
 
-pub use error::{AssetError, AssetResult};
-pub use handle::Handle;
-pub use image::{ColorSpace, Filter, Image, Wrap};
-pub use material::Material;
+pub mod prelude {
+    pub use crate::error::{AssetError, AssetResult};
+    pub use crate::handle::Handle;
+    pub use crate::image::{ColorSpace, Filter, Image, Wrap};
+    pub use crate::material::Material;
+    pub use crate::mesh::Mesh;
+    pub use crate::model::Model;
+    pub use crate::server::{AssetStore, AssetServer};
+}
+
+pub use prelude::*;
+
 pub(crate) use material::RawMaterial;
-pub use mesh::Mesh;
-pub use model::Model;
 pub(crate) use model::RawModel;

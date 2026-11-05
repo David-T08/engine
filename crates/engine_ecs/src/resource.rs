@@ -1,0 +1,86 @@
+use std::any::Any;
+use std::any::TypeId;
+use std::collections::HashMap;
+use std::ops::Deref;
+use std::ops::DerefMut;
+
+use atomic_refcell::AtomicRef;
+use atomic_refcell::AtomicRefCell;
+use atomic_refcell::AtomicRefMut;
+
+use crate::system::param::SystemParam;
+use crate::world::World;
+
+pub trait Resource: Send + Sync + 'static {}
+impl<T: Send + Sync + 'static> Resource for T {}
+
+#[derive(Default)]
+pub struct Resources {
+    map: HashMap<TypeId, AtomicRefCell<Box<dyn Any + Send + Sync>>>,
+}
+
+impl Resources {
+    pub fn insert<T: Resource>(&mut self, value: T) {
+        self.map.insert(TypeId::of::<T>(), AtomicRefCell::new(Box::new(value)));
+    }
+
+    pub fn get<T: Resource>(&self) -> Option<AtomicRef<'_, T>> {
+        let cell = self.map.get(&TypeId::of::<T>())?;
+        Some(AtomicRef::map(cell.borrow(), |b| b.downcast_ref::<T>().unwrap()))
+    }
+
+    pub fn get_mut<T: Resource>(&self) -> Option<AtomicRefMut<'_, T>> {
+        let cell = self.map.get(&TypeId::of::<T>())?;
+        Some(AtomicRefMut::map(cell.borrow_mut(), |b| b.downcast_mut::<T>().unwrap()))
+    }
+}
+
+pub struct Res<'w, T: Resource> {
+    value: AtomicRef<'w, T>,
+}
+
+impl<T: Resource> SystemParam for Res<'_, T> {
+    type Item<'w> = Res<'w, T>;
+
+    fn fetch<'w>(world: &'w World) -> Res<'w, T> {
+        let value = world.resources.get::<T>().unwrap_or_else(|| {
+            panic!("resource {} not found", std::any::type_name::<T>())
+        });
+        Res { value }
+    }
+}
+
+impl<T: Resource> Deref for Res<'_, T> {
+    type Target = T;
+    fn deref(&self) -> &T {
+        &self.value
+    }
+}
+
+pub struct ResMut<'w, T: Resource> {
+    value: AtomicRefMut<'w, T>,
+}
+
+impl<T: Resource> SystemParam for ResMut<'_, T> {
+    type Item<'w> = ResMut<'w, T>;
+
+    fn fetch<'w>(world: &'w World) -> ResMut<'w, T> {
+        let value = world.resources.get_mut::<T>().unwrap_or_else(|| {
+            panic!("resource {} not found", std::any::type_name::<T>())
+        });
+        ResMut { value }
+    }
+}
+
+impl<T: Resource> Deref for ResMut<'_, T> {
+    type Target = T;
+    fn deref(&self) -> &T {
+        &self.value
+    }
+}
+
+impl<T: Resource> DerefMut for ResMut<'_, T> {
+    fn deref_mut(&mut self) -> &mut T {
+        &mut self.value
+    }
+}
