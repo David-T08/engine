@@ -29,7 +29,7 @@ where
 {
     let mut system = system.into_system();
     system.run(world);
-    world.apply_commands();
+    system.apply(world);
 }
 
 fn positions(world: &World) -> Vec<f32> {
@@ -155,6 +155,103 @@ fn closure_keeps_its_state_between_runs() {
     assert_eq!(observed.load(Ordering::SeqCst), 3);
 }
 
+// ── Local<T> ──
+
+fn count_runs(mut runs: Local<u32>, mut out: ResMut<Counter>) {
+    *runs += 1;
+    out.0 = *runs;
+}
+
+#[test]
+fn local_persists_between_runs() {
+    let mut world = World::new();
+    world.insert_resource(Counter(0));
+
+    let mut system = count_runs.into_system();
+    for _ in 0..3 {
+        system.run(&mut world);
+        system.apply(&mut world);
+    }
+
+    assert_eq!(*world.resource::<Counter>(), Counter(3));
+}
+
+#[test]
+fn local_is_per_system_not_per_function() {
+    let mut world = World::new();
+    world.insert_resource(Counter(0));
+
+    // Same function, two separate systems: each gets its own Local.
+    let mut first = count_runs.into_system();
+    let mut second = count_runs.into_system();
+
+    for _ in 0..3 {
+        first.run(&mut world);
+    }
+    assert_eq!(*world.resource::<Counter>(), Counter(3));
+
+    second.run(&mut world);
+    assert_eq!(*world.resource::<Counter>(), Counter(1), "second system's Local starts fresh");
+
+    first.run(&mut world);
+    assert_eq!(*world.resource::<Counter>(), Counter(4), "first system's Local was untouched");
+}
+
+fn collect_into_local(mut seen: Local<Vec<u32>>, mut out: ResMut<Counter>) {
+    let next = seen.len() as u32;
+    seen.push(next);
+    out.0 = seen.iter().sum();
+}
+
+#[test]
+fn local_works_with_non_copy_types() {
+    let mut world = World::new();
+    world.insert_resource(Counter(0));
+
+    let mut system = collect_into_local.into_system();
+    for _ in 0..4 {
+        system.run(&mut world);
+    }
+
+    // seen = [0, 1, 2, 3], sum = 6
+    assert_eq!(*world.resource::<Counter>(), Counter(6));
+}
+
+fn two_locals(mut a: Local<u32>, mut b: Local<u32>, mut out: ResMut<Counter>) {
+    *a += 1;
+    *b += 10;
+    out.0 = *a + *b;
+}
+
+#[test]
+fn two_locals_in_one_system_are_independent() {
+    let mut world = World::new();
+    world.insert_resource(Counter(0));
+
+    let mut system = two_locals.into_system();
+    system.run(&mut world);
+    system.run(&mut world);
+
+    // a = 2, b = 20
+    assert_eq!(*world.resource::<Counter>(), Counter(22));
+}
+
+// ── Per-system Commands ──
+
+fn spawn_twice(mut first: Commands, mut second: Commands) {
+    first.spawn((Position(1.0),));
+    second.spawn((Position(2.0),));
+}
+
+#[test]
+fn two_commands_in_one_system_do_not_conflict() {
+    let mut world = World::new();
+
+    run_once(&mut world, spawn_twice);
+
+    assert_eq!(positions(&world), vec![1.0, 2.0]);
+}
+
 // ── Exclusive systems ──
 
 fn exclusive_spawn_and_modify(world: &mut World) {
@@ -193,7 +290,7 @@ fn commands_are_deferred_until_applied() {
     system.run(&mut world);
     assert!(positions(&world).is_empty(), "spawn should not happen mid-system");
 
-    world.apply_commands();
+    system.apply(&mut world);
     assert_eq!(positions(&world), vec![5.0]);
 }
 

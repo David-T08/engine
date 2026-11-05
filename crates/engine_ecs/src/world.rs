@@ -1,12 +1,10 @@
-use atomic_refcell::{AtomicRef, AtomicRefCell, AtomicRefMut};
-use hecs::{ComponentRef, Query};
+use atomic_refcell::{AtomicRef, AtomicRefMut};
 
 use crate::resource::{Resource, Resources};
 
 pub struct World {
     pub(crate) entities: hecs::World,
     pub(crate) resources: Resources,
-    pub(crate) commands: AtomicRefCell<hecs::CommandBuffer>
 }
 
 impl World {
@@ -14,17 +12,12 @@ impl World {
         Self {
             entities: hecs::World::new(),
             resources: Resources::default(),
-            commands: AtomicRefCell::new(hecs::CommandBuffer::new())
         }
     }
 
     #[doc(hidden)]
     pub fn entities(&self) -> &hecs::World {
         &self.entities
-    }
-    
-    pub(crate) fn apply_commands(&mut self) {
-        self.commands.get_mut().run_on(&mut self.entities);
     }
 }
 

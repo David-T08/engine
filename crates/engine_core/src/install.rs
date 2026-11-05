@@ -11,8 +11,8 @@ pub fn install(world: &mut World, scheduler: &mut Scheduler) {
     world.insert_resource(Time::new());
     world.insert_resource(FixedTime::default());
     world.insert_resource(Input::new());
-    world.insert_resource(AssetServer::new(Filter::Nearest));
+    world.insert_resource(AssetServer::new(Filter::Linear));
 
-    scheduler.add_system(ScheduleId::First, systems::time::update_time);
-    scheduler.add_system(ScheduleId::First, systems::assets::process_asset_server_pending);
+    scheduler.add_system(ScheduleId::First, systems::update_time);
+    scheduler.add_system(ScheduleId::First, systems::process_asset_server_pending);
 }

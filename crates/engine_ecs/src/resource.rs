@@ -40,14 +40,17 @@ pub struct Res<'w, T: Resource> {
 }
 
 impl<T: Resource> SystemParam for Res<'_, T> {
-    type Item<'w> = Res<'w, T>;
+    type Item<'w, 's> = Res<'w, T>;
+    type State = ();
 
-    fn fetch<'w>(world: &'w World) -> Res<'w, T> {
+    fn fetch<'w, 's>(world: &'w World, _state: &'s mut Self::State) -> Res<'w, T> {
         let value = world.resources.get::<T>().unwrap_or_else(|| {
             panic!("resource {} not found", std::any::type_name::<T>())
         });
         Res { value }
     }
+
+    fn init_state(_world: &mut World) -> Self::State {}
 }
 
 impl<T: Resource> Deref for Res<'_, T> {
@@ -62,9 +65,12 @@ pub struct ResMut<'w, T: Resource> {
 }
 
 impl<T: Resource> SystemParam for ResMut<'_, T> {
-    type Item<'w> = ResMut<'w, T>;
+    type Item<'w, 's> = ResMut<'w, T>;
+    type State = ();
 
-    fn fetch<'w>(world: &'w World) -> ResMut<'w, T> {
+    fn init_state(_world: &mut World) -> Self::State {}
+
+    fn fetch<'w, 's>(world: &'w World, _state: &'s mut Self::State) -> ResMut<'w, T> {
         let value = world.resources.get_mut::<T>().unwrap_or_else(|| {
             panic!("resource {} not found", std::any::type_name::<T>())
         });

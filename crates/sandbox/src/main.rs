@@ -140,7 +140,6 @@ fn mut_startup(world: &mut World) {
         transform.position.y += 0.5;
     }
 
-    let y = world.get_mut::<Transform>(cow).map(|t| t.position.y);
     assert!(world.contains(cow));
 }
 
