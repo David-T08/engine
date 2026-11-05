@@ -2,13 +2,17 @@ use super::prelude::*;
 use crate::system::param::SystemParam;
 
 pub struct Query<'w, Q: hecs::Query> {
-    borrow: hecs::QueryBorrow<'w, Q>
+    borrow: hecs::QueryBorrow<'w, Q>,
 }
 
 impl<Q: hecs::Query + 'static> SystemParam for Query<'_, Q> {
-    type Item<'w> = Query<'w, Q>;
+    type Item<'w, 's> = Query<'w, Q>;
+    type State = ();
 
-    fn fetch<'w>(world: &'w World) -> Self::Item<'w> {
+    fn init_state(_world: &mut World) -> Self::State {}
+    fn apply(_state: &mut Self::State, _world: &mut World) {}
+    
+    fn fetch<'w, 's>(world: &'w World, _state: &'s mut Self::State) -> Self::Item<'w, 's> {
         Query {
             borrow: world.query::<Q>()
         }

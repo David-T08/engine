@@ -29,7 +29,7 @@ where
 {
     let mut system = system.into_system();
     system.run(world);
-    world.apply_commands();
+    system.apply(world);
 }
 
 fn positions(world: &World) -> Vec<f32> {
@@ -193,7 +193,7 @@ fn commands_are_deferred_until_applied() {
     system.run(&mut world);
     assert!(positions(&world).is_empty(), "spawn should not happen mid-system");
 
-    world.apply_commands();
+    system.apply(&mut world);
     assert_eq!(positions(&world), vec![5.0]);
 }
 

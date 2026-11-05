@@ -1,17 +1,24 @@
-use atomic_refcell::AtomicRefMut;
-
 use crate::system::param::SystemParam;
 use crate::world::World;
 
-pub struct Commands<'w> {
-    buffer: AtomicRefMut<'w, hecs::CommandBuffer>,
+pub struct Commands<'s> {
+    buffer: &'s mut hecs::CommandBuffer
 }
 
 impl SystemParam for Commands<'_> {
-    type Item<'w> = Commands<'w>;
+    type Item<'w, 's> = Commands<'s>;
+    type State = hecs::CommandBuffer;
 
-    fn fetch<'w>(world: &'w World) -> Commands<'w> {
-        Commands { buffer: world.commands.borrow_mut() }
+    fn init_state(_world: &mut World) -> Self::State {
+        hecs::CommandBuffer::new()
+    }
+
+    fn fetch<'w, 's>(_world: &'w World, state: &'s mut Self::State) -> Self::Item<'w, 's> {
+        Commands { buffer: state }
+    }
+
+    fn apply(state: &mut Self::State, world: &mut World) {
+        state.run_on(&mut world.entities);
     }
 }
 

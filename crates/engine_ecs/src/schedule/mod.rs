@@ -19,7 +19,7 @@ impl Schedule {
     pub fn run(&mut self, world: &mut World) {
         for sys in &mut self.systems {
             sys.run(world);
-            world.apply_commands();
+            sys.apply(world);
         }
     }
 }
