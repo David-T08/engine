@@ -1,11 +1,8 @@
-use std::marker::PhantomData;
-
 use super::prelude::*;
 use crate::system::param::SystemParam;
 
 pub struct Query<'w, Q: hecs::Query> {
-    world: &'w World,
-    _marker: PhantomData<fn() -> Q>
+    borrow: hecs::QueryBorrow<'w, Q>
 }
 
 impl<Q: hecs::Query + 'static> SystemParam for Query<'_, Q> {
@@ -13,14 +10,16 @@ impl<Q: hecs::Query + 'static> SystemParam for Query<'_, Q> {
 
     fn fetch<'w>(world: &'w World) -> Self::Item<'w> {
         Query {
-            world,
-            _marker: PhantomData,
+            borrow: world.query::<Q>()
         }
     }
 }
 
-impl<'w, Q: hecs::Query> Query<'w, Q> {
-    pub fn iter(&self) -> hecs::QueryBorrow<'w, Q> {
-        self.world.entities.query::<Q>()
+impl<'a, 'w, Q: hecs::Query> IntoIterator for &'a mut Query<'w, Q> {
+    type Item = <hecs::QueryIter<'a, Q> as Iterator>::Item;
+    type IntoIter = hecs::QueryIter<'a, Q>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        self.borrow.iter()
     }
 }

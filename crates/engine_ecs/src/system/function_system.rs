@@ -38,4 +38,27 @@ macro_rules! impl_function_system {
     }
 }
 
+impl<F> System for FunctionSystem<F, fn(&mut World)> 
+where 
+    F: for<'w> FnMut(&mut World) + Send + Sync + 'static
+{
+    fn run(&mut self, world: &mut World) {
+        (self.function)(world)
+    }
+}
+
+impl<F> IntoSystem<fn(&mut World)> for F
+where 
+    F: FnMut(&mut World) + for<'w> FnMut(&'w mut World) + Send + Sync + 'static
+{
+    type System = FunctionSystem<F, fn(&mut World)>;
+
+    fn into_system(self) -> Self::System {
+        Self::System {
+            function: self,
+            _marker: PhantomData
+        }
+    }
+}
+
 variadics_please::all_tuples!(impl_function_system, 0, 15, P);

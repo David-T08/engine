@@ -1,6 +1,15 @@
-pub mod camera;
-pub mod context;
-pub mod input;
-
 pub mod components;
+pub mod resources;
+
 pub mod scheduler;
+
+pub mod prelude {
+    pub use crate::components::*;
+    pub use crate::resources::*;
+
+    pub use crate::scheduler::ScheduleId;
+}
+
+mod systems;
+mod install;
+pub use install::install;

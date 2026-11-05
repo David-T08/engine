@@ -11,7 +11,5 @@ pub mod prelude {
     pub use crate::schedule::Schedule;
     pub use crate::system::IntoSystem;
     pub use crate::world::World;
-    pub use hecs::Entity;
-    pub use hecs::With;
-    pub use hecs::Without;
+    pub use hecs::{Entity, With, Without, DynamicBundle, Bundle};
 }

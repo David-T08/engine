@@ -1,4 +1,4 @@
-use engine_core::input::KeyCode;
+use engine_core::prelude::KeyCode;
 use winit::keyboard::{KeyCode as WK, PhysicalKey};
 
 pub fn translate_key(key: PhysicalKey) -> Option<KeyCode> {

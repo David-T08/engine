@@ -19,11 +19,7 @@ use crate::gpu_assets::LoadedModel;
 mod gpu_assets;
 
 pub mod prelude {
-    pub use engine_core::camera::Camera;
-    pub use engine_core::components::*;
-    pub use engine_core::context::Context;
-    pub use engine_core::input::{Input, KeyCode};
-    pub use engine_core::scheduler::{ScheduleId};
+    pub use engine_core::prelude::*;
     pub use glam::{Quat, Vec2, Vec3};
 
     pub use engine_ecs::prelude::*; 
@@ -38,9 +34,6 @@ pub struct App {
     renderer: Option<Renderer>,
     draw_list: DrawList,
 
-    // context: Context,
-    // cam_controller: CameraController,
-
     models: IdVec<Handle<Model>, LoadedModel>,
     textures: IdVec<Handle<Image>, TextureId>,
     scheduler: Scheduler,
@@ -49,12 +42,10 @@ pub struct App {
 
 impl App {
     pub fn builder() -> AppBuilder {
-        let mut world = World::new();
-        
         AppBuilder {
             title: "Engine".into(),
             scheduler: Scheduler::new(),
-            world,
+            world: World::new(),
         }
     }
 }
@@ -96,6 +87,14 @@ impl AppBuilder {
         self.add_system(ScheduleId::Update, system)
     }
 
+    pub fn fixed_update<M, S>(self, system: S) -> Self
+    where
+        S: IntoSystem<M>,
+        S::System: 'static,
+    {
+        self.add_system(ScheduleId::FixedUpdate, system)
+    }
+
     pub fn init_resource<R: Resource>(mut self, res: R) -> Self {
         self.world.insert_resource(res);
         self
@@ -107,8 +106,6 @@ impl AppBuilder {
             title: self.title,
             window: None,
             renderer: None,
-
-            // cam_controller: CameraController::new(0.002),
             draw_list: DrawList::new(),
 
             textures: IdVec::new(),
@@ -138,61 +135,37 @@ impl Application for App {
         self.renderer = Some(renderer);
         self.window = Some(window);
 
-        self.world.insert_resource(Input::new());
-        self.world.insert_resource(AssetServer::new(Filter::Nearest));
+        engine_core::install(&mut self.world, &mut self.scheduler);
 
+        self.scheduler.run(ScheduleId::First, &mut self.world);
         self.scheduler.run(ScheduleId::Startup, &mut self.world);
-        // self.world.
-
-        
-
-        // self.context.world.spawn((
-        //     Transform {
-        //         position: -_homer_center * _homer_scale,
-        //         rotation: Quat::IDENTITY,
-        //         scale: Vec3::ONE,
-        //     },
-        //     ModelRef(homer)
-        // ));
-
-        // for x in -1..=1 {
-        //     for y in -1..=1 {
-        //         self.context.world.spawn((
-        //             Transform::with_position(Vec3::new(
-        //                 2.494 + (2.494 * x as f32),
-        //                 -1.252 + (-1.252 * y as f32),
-        //                 -4.104
-        //             )),
-        //             ModelRef(suzanne)
-        //         ));
-        //     }
-        // }
     }
 
     fn frame(&mut self, input: &Input) {
         *self.world.resource_mut::<Input>() = *input;
-        // self.world.resource_mut::<Time>().update();
-        self.world.resource_mut::<AssetServer>().process_pending();
     
+        self.scheduler.run(ScheduleId::First, &mut self.world);
         self.build_gpu_assets();
-
+        
         self.scheduler.run(ScheduleId::PreUpdate, &mut self.world);
+    
+        let delta = self.world.resource::<Time>().delta();
+        let steps = self.world.resource_mut::<FixedTime>().accumulate(delta);
+        
+        for _ in 0..steps {
+            self.scheduler.run(ScheduleId::FixedUpdate, &mut self.world)
+        };
+        
         self.scheduler.run(ScheduleId::Update, &mut self.world);
         self.scheduler.run(ScheduleId::PostUpdate, &mut self.world);
-
-        // for key in [KeyCode::A, KeyCode::W, KeyCode::S, KeyCode::D] {
-        //     self.cam_controller
-        //         .handle_key(key, self.context.input.held(key));
-        // }
-
-        // self.cam_controller.update_camera(&mut self.context.camera);
-
+        self.scheduler.run(ScheduleId::Last, &mut self.world);
+    
         self.extract();
-
+    
         let Some(renderer) = self.renderer.as_mut() else {
             return;
         };
-
+    
         match renderer.render(&self.draw_list) {
             Ok(_) => {}
             Err(e) => {
@@ -257,7 +230,6 @@ impl App {
 
         for (transform, model_ref, material_override) in self
             .world
-            .entities()
             .query::<(&Transform, &ModelRef, Option<&MaterialOverride>)>()
             .iter()
         {

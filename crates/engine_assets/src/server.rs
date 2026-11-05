@@ -119,7 +119,6 @@ impl AssetServer {
     }
 
     pub fn process_pending(&mut self) {
-        // log::debug!()
         let images = &mut self.images;
 
         self.models.process_pending(|path: &Path, settings: &()| {

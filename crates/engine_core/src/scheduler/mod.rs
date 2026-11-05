@@ -1,14 +1,16 @@
 use strum::EnumCount;
 
-use engine_ecs::prelude::*;
+use engine_ecs::{prelude::*, system::System};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumCount)]
 pub enum ScheduleId {
+    First,
     Startup,
     PreUpdate,
     FixedUpdate,
     Update,
     PostUpdate,
+    Last,
 }
 
 pub struct Scheduler {

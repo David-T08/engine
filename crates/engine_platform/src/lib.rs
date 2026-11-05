@@ -1,4 +1,5 @@
-use engine_core::input::Input;
+use engine_core::prelude::Input;
+
 use winit::application::ApplicationHandler;
 use winit::event::WindowEvent;
 use winit::event_loop::{ActiveEventLoop, EventLoop};
