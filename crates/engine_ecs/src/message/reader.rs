@@ -1,3 +1,4 @@
+use crate::access::TypeDesc;
 use crate::message::Message;
 use crate::message::messages::Messages;
 use crate::prelude::*;
@@ -25,6 +26,8 @@ impl<M: Message> MessageReader<'_, '_, M> {
 }
 
 impl<M: Message> SystemParam for MessageReader<'_, '_, M> {
+    const READ_ONLY: bool = true;
+    
     type State = usize;
     type Item<'world, 'state> = MessageReader<'world, 'state, M>;
 
@@ -37,5 +40,9 @@ impl<M: Message> SystemParam for MessageReader<'_, '_, M> {
             messages: <Res<Messages<M>> as SystemParam>::fetch(world, &mut ()),
             cursor: state
         }
+    }
+
+    fn access(access: &mut crate::access::WorldAccess) {
+        access.resources.add_read(TypeDesc::of::<Messages<M>>());
     }
 }

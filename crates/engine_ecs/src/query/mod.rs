@@ -1,11 +1,15 @@
 use super::prelude::*;
+use crate::access::WorldAccess;
 use crate::system::param::SystemParam;
+use crate::query::access::QueryAccess;
+
+pub mod access;
 
 pub struct Query<'w, Q: hecs::Query> {
     borrow: hecs::QueryBorrow<'w, Q>,
 }
 
-impl<Q: hecs::Query + 'static> SystemParam for Query<'_, Q> {
+impl<Q: hecs::Query + QueryAccess + 'static> SystemParam for Query<'_, Q> {
     type Item<'w, 's> = Query<'w, Q>;
     type State = ();
 
@@ -16,6 +20,10 @@ impl<Q: hecs::Query + 'static> SystemParam for Query<'_, Q> {
         Query {
             borrow: world.query::<Q>()
         }
+    }
+
+    fn access(access: &mut WorldAccess) {
+        Q::accesses(&mut access.components);
     }
 }
 

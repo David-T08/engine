@@ -1,3 +1,4 @@
+use crate::access::TypeDesc;
 use crate::message::Message;
 use crate::message::messages::Messages;
 use crate::prelude::*;
@@ -25,5 +26,9 @@ impl<M: Message> SystemParam for MessageWriter<'_, M> {
         MessageWriter {
             messages: <ResMut<Messages<M>> as SystemParam>::fetch(world, &mut ()),
         }
+    }
+
+    fn access(access: &mut crate::access::WorldAccess) {
+        access.resources.add_write(TypeDesc::of::<Messages<M>>());
     }
 }

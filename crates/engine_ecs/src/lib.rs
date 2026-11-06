@@ -5,6 +5,7 @@ pub mod query;
 pub mod resource;
 pub mod local;
 pub mod message;
+pub mod access;
 
 pub mod prelude {
     pub use crate::query::Query;
