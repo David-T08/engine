@@ -2,6 +2,8 @@ use std::sync::Arc;
 use std::sync::atomic::AtomicU32;
 use std::sync::atomic::Ordering;
 
+use crate::access::SystemAccess;
+use crate::access::TypeDesc;
 use crate::prelude::*;
 use crate::system::System;
 
@@ -303,7 +305,7 @@ fn conflicting_queries(mut writer: Query<&mut Position>, mut reader: Query<&Posi
 }
 
 #[test]
-#[should_panic]
+#[should_panic(expected = "conflicting access")]
 fn conflicting_queries_panic() {
     let mut world = World::new();
     world.spawn((Position(0.0),));
@@ -314,7 +316,7 @@ fn conflicting_queries_panic() {
 fn conflicting_resources(_read: Res<Counter>, _write: ResMut<Counter>) {}
 
 #[test]
-#[should_panic]
+#[should_panic(expected = "conflicting access")]
 fn res_and_res_mut_of_same_type_panic() {
     let mut world = World::new();
     world.insert_resource(Counter(0));
@@ -355,4 +357,128 @@ fn schedule_runs_systems_in_registration_order() {
     schedule.run(&mut world);
 
     assert_eq!(world.resource::<Log>().0, vec!["first", "second", "first", "second"]);
+}
+
+// ── Access checks at registration ──
+
+fn write_and_read_same(_a: Query<&mut Position>, _b: Query<&Position>) {}
+
+#[test]
+#[should_panic(expected = "conflicting access")]
+fn conflicting_queries_panic_at_registration() {
+    let _ = write_and_read_same.into_system(); // no world, no run
+}
+
+fn write_twice(_a: Query<&mut Position>, _b: Query<&mut Position>) {}
+
+#[test]
+#[should_panic(expected = "conflicting access")]
+fn two_mutable_queries_of_same_type_panic() {
+    let _ = write_twice.into_system();
+}
+
+fn res_and_res_mut(_a: Res<Counter>, _b: ResMut<Counter>) {}
+
+#[test]
+#[should_panic(expected = "conflicting access")]
+fn res_and_res_mut_of_same_type_panic_at_registration() {
+    let _ = res_and_res_mut.into_system();
+}
+
+fn option_write_and_read(_a: Query<Option<&mut Position>>, _b: Query<&Position>) {}
+
+#[test]
+#[should_panic(expected = "conflicting access")]
+fn option_write_counts_as_write() {
+    let _ = option_write_and_read.into_system();
+}
+
+#[test]
+fn conflict_message_names_system_and_type() {
+    let result = std::panic::catch_unwind(|| {
+        let _ = write_and_read_same.into_system();
+    });
+
+    let payload = result.expect_err("should have panicked");
+    let message = payload
+        .downcast_ref::<String>()
+        .cloned()
+        .unwrap_or_default();
+
+    assert!(message.contains("write_and_read_same"), "{message}");
+    assert!(message.contains("Position"), "{message}");
+}
+
+fn two_reads(_a: Query<&Position>, _b: Query<&Position>, _c: Res<Counter>, _d: Res<Counter>) {}
+
+#[test]
+fn shared_reads_are_fine() {
+    let _ = two_reads.into_system();
+}
+
+fn different_writes(_a: Query<&mut Position>, _b: Query<&mut Velocity>, _c: ResMut<Counter>, _d: ResMut<Log>) {}
+
+#[test]
+fn writes_to_different_types_are_fine() {
+    let _ = different_writes.into_system();
+}
+
+fn filtered_write(_a: Query<With<&mut Position, &Velocity>>, _b: Query<&Velocity>) {}
+
+#[test]
+fn with_filter_type_is_not_accessed() {
+    // `With`'s filter (Velocity) isn't fetched, so reading it elsewhere is fine.
+    let _ = filtered_write.into_system();
+}
+
+fn component_and_resource_same_type(_a: Query<&mut Counter>, _b: ResMut<Counter>) {}
+
+#[test]
+fn component_and_resource_of_same_type_do_not_conflict() {
+    let _ = component_and_resource_same_type.into_system();
+}
+
+// ── The access each kind of system reports ──
+
+fn no_world_params(_count: Local<u32>, _commands: Commands) {}
+
+#[test]
+fn zero_params_and_local_or_commands_report_none() {
+    assert!(zero_params.into_system().access().is_none());
+    assert!(no_world_params.into_system().access().is_none());
+}
+
+#[test]
+fn exclusive_system_reports_exclusive() {
+    assert!(exclusive_spawn_and_modify.into_system().access().is_exclusive());
+}
+
+fn reads_position_writes_counter(_q: Query<&Position>, _c: ResMut<Counter>) {}
+
+#[test]
+fn shared_access_records_the_right_types() {
+    let system = reads_position_writes_counter.into_system();
+
+    let SystemAccess::Shared(access) = system.access() else {
+        panic!("expected shared access");
+    };
+
+    assert!(access.components.has_read(TypeDesc::of::<Position>()));
+    assert!(!access.components.has_write(TypeDesc::of::<Position>()));
+    assert!(access.resources.has_write(TypeDesc::of::<Counter>()));
+    assert!(!access.components.has_read(TypeDesc::of::<Counter>()));
+}
+
+#[test]
+fn systems_are_compatible_or_not() {
+    let reader = reads_position_writes_counter.into_system();
+    let writer = apply_velocity.into_system(); // writes Position
+    let other = increment.into_system();       // writes Counter
+    let exclusive = exclusive_spawn_and_modify.into_system();
+    let none = zero_params.into_system();
+
+    assert!(!reader.access().is_compatible(writer.access()), "Position read vs write");
+    assert!(!reader.access().is_compatible(other.access()), "Counter write vs write");
+    assert!(!writer.access().is_compatible(exclusive.access()));
+    assert!(none.access().is_compatible(exclusive.access()));
 }

@@ -1,15 +1,17 @@
 use std::marker::PhantomData;
 
-use super::{IntoSystem, System, World, ParamTuple};
+use super::{IntoSystem, System, World, ParamTuple, SystemAccess, WorldAccess};
 use super::param::SystemParam;
 
 pub struct FunctionSystem<F, Marker: ParamTuple> {
     function: F,
+    access: SystemAccess,
     state: Option<Marker::State>,
     _marker: PhantomData<Marker>
 }
 
 pub struct ExclusiveFunctionSystem<F> {
+    access: SystemAccess,
     function: F,
 }
 
@@ -27,9 +29,27 @@ macro_rules! impl_function_system {
             type System = FunctionSystem<F, fn($($T), *)>;
 
             fn into_system(self) -> Self::System {
+                let mut combined = WorldAccess::new();
+            
+                $(
+                    let mut param = WorldAccess::new();
+                    <$T as SystemParam>::access(&mut param);
+            
+                    if !combined.is_compatible(&param) {
+                        panic!(
+                            "system `{}` has conflicting access: {}",
+                            std::any::type_name::<F>(),
+                            combined.conflicts(&param),
+                        );
+                    }
+            
+                    combined.extend(&param);
+                )*
+                
                 Self::System {
                     function: self,
                     state: None,
+                    access: SystemAccess::from_world_access(combined),
                     _marker: PhantomData
                 }
             }
@@ -48,15 +68,19 @@ macro_rules! impl_function_system {
             
                 let ($($T,)*) = state;
             
-                let world: &World = world;
-                (self.function)($($T::fetch(world, $T)),*)
+                let _world: &World = world;
+                (self.function)($($T::fetch(_world, $T)),*)
             }
 
             #[allow(non_snake_case)]
-            fn apply(&mut self, world: &mut World) {
+            fn apply(&mut self, _world: &mut World) {
                 if let Some(($($T,)*)) = &mut self.state {
-                    $($T::apply($T, world);)*
+                    $($T::apply($T, _world);)*
                 }
+            }
+
+            fn access(&self) -> &SystemAccess {
+                &self.access
             }
         }
     }
@@ -69,6 +93,10 @@ where
     fn run(&mut self, world: &mut World) {
         (self.function)(world);
     }
+
+    fn access(&self) -> &SystemAccess {
+        &self.access
+    }
 }
 
 pub struct ExclusiveMarker;
@@ -80,7 +108,10 @@ where
     type System = ExclusiveFunctionSystem<F>;
 
     fn into_system(self) -> Self::System {
-        ExclusiveFunctionSystem { function: self }
+        ExclusiveFunctionSystem { 
+            function: self,
+            access: SystemAccess::Exclusive
+        }
     }
 }
 

@@ -8,6 +8,8 @@ use atomic_refcell::AtomicRef;
 use atomic_refcell::AtomicRefCell;
 use atomic_refcell::AtomicRefMut;
 
+use crate::access::TypeDesc;
+use crate::access::WorldAccess;
 use crate::system::param::SystemParam;
 use crate::world::World;
 
@@ -40,6 +42,8 @@ pub struct Res<'w, T: Resource> {
 }
 
 impl<T: Resource> SystemParam for Res<'_, T> {
+    const READ_ONLY: bool = true;
+    
     type Item<'w, 's> = Res<'w, T>;
     type State = ();
 
@@ -51,6 +55,10 @@ impl<T: Resource> SystemParam for Res<'_, T> {
     }
 
     fn init_state(_world: &mut World) -> Self::State {}
+
+    fn access(access: &mut WorldAccess) {
+        access.resources.add_read(TypeDesc::of::<T>());
+    }
 }
 
 impl<T: Resource> Deref for Res<'_, T> {
@@ -75,6 +83,10 @@ impl<T: Resource> SystemParam for ResMut<'_, T> {
             panic!("resource {} not found", std::any::type_name::<T>())
         });
         ResMut { value }
+    }
+
+    fn access(access: &mut WorldAccess) {
+        access.resources.add_write(TypeDesc::of::<T>());
     }
 }
 

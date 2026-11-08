@@ -311,3 +311,11 @@ fn writer_without_registered_messages_panics() {
 
     system.run(&mut world);
 }
+
+fn read_and_write_same_message(_r: MessageReader<Hit>, _w: MessageWriter<Hit>) {}
+
+#[test]
+#[should_panic(expected = "conflicting access")]
+fn reader_and_writer_of_same_message_conflict() {
+    let _ = read_and_write_same_message.into_system();
+}
