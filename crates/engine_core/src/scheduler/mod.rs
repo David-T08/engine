@@ -1,6 +1,6 @@
+use engine_ecs::prelude::*;
+use engine_ecs::system::System;
 use strum::EnumCount;
-
-use engine_ecs::{prelude::*, system::System};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumCount)]
 pub enum ScheduleId {
@@ -27,7 +27,7 @@ impl Scheduler {
     pub fn add_system<M, S>(&mut self, id: ScheduleId, system: S)
     where
         S: IntoSystem<M>,
-        S::System: 'static
+        S::System: 'static,
     {
         self.schedules[id as usize].add_system(Box::new(system.into_system()));
     }

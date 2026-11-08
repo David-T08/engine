@@ -1,5 +1,4 @@
-use std::time::Duration;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 const MAX_DELTA: Duration = Duration::from_millis(250);
 

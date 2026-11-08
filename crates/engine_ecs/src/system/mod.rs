@@ -1,13 +1,12 @@
+pub mod commands;
 pub mod function_system;
 pub mod param;
-pub mod commands;
 
 #[cfg(test)]
 mod tests;
 
-use crate::access::{SystemAccess, WorldAccess};
-
 use super::prelude::*;
+use crate::access::{SystemAccess, WorldAccess};
 
 pub type BoxedSystem = Box<dyn System>;
 
@@ -25,4 +24,3 @@ pub trait IntoSystem<Marker> {
     type System: System;
     fn into_system(self) -> Self::System;
 }
-

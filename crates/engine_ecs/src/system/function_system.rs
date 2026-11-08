@@ -1,13 +1,13 @@
 use std::marker::PhantomData;
 
-use super::{IntoSystem, System, World, ParamTuple, SystemAccess, WorldAccess};
 use super::param::SystemParam;
+use super::{IntoSystem, ParamTuple, System, SystemAccess, World, WorldAccess};
 
 pub struct FunctionSystem<F, Marker: ParamTuple> {
     function: F,
     access: SystemAccess,
     state: Option<Marker::State>,
-    _marker: PhantomData<Marker>
+    _marker: PhantomData<Marker>,
 }
 
 pub struct ExclusiveFunctionSystem<F> {
@@ -20,8 +20,8 @@ macro_rules! impl_function_system {
         impl<$($T: SystemParam),*> ParamTuple for fn($($T),*) {
             type State = ($($T::State,)*);
         }
-        
-        impl<F, $($T),*> IntoSystem<fn($($T), *)> for F 
+
+        impl<F, $($T),*> IntoSystem<fn($($T), *)> for F
         where
             F: FnMut($($T), *) + for<'w, 's> FnMut($($T::Item<'w, 's>), *) + Send + Sync + 'static,
             $($T: SystemParam + 'static), *
@@ -30,11 +30,11 @@ macro_rules! impl_function_system {
 
             fn into_system(self) -> Self::System {
                 let mut combined = WorldAccess::new();
-            
+
                 $(
                     let mut param = WorldAccess::new();
                     <$T as SystemParam>::access(&mut param);
-            
+
                     if !combined.is_compatible(&param) {
                         panic!(
                             "system `{}` has conflicting access: {}",
@@ -42,10 +42,10 @@ macro_rules! impl_function_system {
                             combined.conflicts(&param),
                         );
                     }
-            
+
                     combined.extend(&param);
                 )*
-                
+
                 Self::System {
                     function: self,
                     state: None,
@@ -55,7 +55,7 @@ macro_rules! impl_function_system {
             }
         }
 
-        impl<F, $($T),*> System for FunctionSystem<F, fn($($T),*)> 
+        impl<F, $($T),*> System for FunctionSystem<F, fn($($T),*)>
         where
             F: for<'w, 's> FnMut($($T::Item<'w, 's>), *) + Send + Sync + 'static,
             $($T: SystemParam + 'static), *
@@ -65,9 +65,9 @@ macro_rules! impl_function_system {
                 let state = self
                     .state
                     .get_or_insert_with(|| ($($T::init_state(world),)*));
-            
+
                 let ($($T,)*) = state;
-            
+
                 let _world: &World = world;
                 (self.function)($($T::fetch(_world, $T)),*)
             }
@@ -108,9 +108,9 @@ where
     type System = ExclusiveFunctionSystem<F>;
 
     fn into_system(self) -> Self::System {
-        ExclusiveFunctionSystem { 
+        ExclusiveFunctionSystem {
             function: self,
-            access: SystemAccess::Exclusive
+            access: SystemAccess::Exclusive,
         }
     }
 }

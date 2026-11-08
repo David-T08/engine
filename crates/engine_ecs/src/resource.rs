@@ -1,15 +1,10 @@
-use std::any::Any;
-use std::any::TypeId;
+use std::any::{Any, TypeId};
 use std::collections::HashMap;
-use std::ops::Deref;
-use std::ops::DerefMut;
+use std::ops::{Deref, DerefMut};
 
-use atomic_refcell::AtomicRef;
-use atomic_refcell::AtomicRefCell;
-use atomic_refcell::AtomicRefMut;
+use atomic_refcell::{AtomicRef, AtomicRefCell, AtomicRefMut};
 
-use crate::access::TypeDesc;
-use crate::access::WorldAccess;
+use crate::access::{TypeDesc, WorldAccess};
 use crate::system::param::SystemParam;
 use crate::world::World;
 
@@ -23,17 +18,22 @@ pub struct Resources {
 
 impl Resources {
     pub fn insert<T: Resource>(&mut self, value: T) {
-        self.map.insert(TypeId::of::<T>(), AtomicRefCell::new(Box::new(value)));
+        self.map
+            .insert(TypeId::of::<T>(), AtomicRefCell::new(Box::new(value)));
     }
 
     pub fn get<T: Resource>(&self) -> Option<AtomicRef<'_, T>> {
         let cell = self.map.get(&TypeId::of::<T>())?;
-        Some(AtomicRef::map(cell.borrow(), |b| b.downcast_ref::<T>().unwrap()))
+        Some(AtomicRef::map(cell.borrow(), |b| {
+            b.downcast_ref::<T>().unwrap()
+        }))
     }
 
     pub fn get_mut<T: Resource>(&self) -> Option<AtomicRefMut<'_, T>> {
         let cell = self.map.get(&TypeId::of::<T>())?;
-        Some(AtomicRefMut::map(cell.borrow_mut(), |b| b.downcast_mut::<T>().unwrap()))
+        Some(AtomicRefMut::map(cell.borrow_mut(), |b| {
+            b.downcast_mut::<T>().unwrap()
+        }))
     }
 }
 
@@ -43,14 +43,15 @@ pub struct Res<'w, T: Resource> {
 
 impl<T: Resource> SystemParam for Res<'_, T> {
     const READ_ONLY: bool = true;
-    
+
     type Item<'w, 's> = Res<'w, T>;
     type State = ();
 
     fn fetch<'w, 's>(world: &'w World, _state: &'s mut Self::State) -> Res<'w, T> {
-        let value = world.resources.get::<T>().unwrap_or_else(|| {
-            panic!("resource {} not found", std::any::type_name::<T>())
-        });
+        let value = world
+            .resources
+            .get::<T>()
+            .unwrap_or_else(|| panic!("resource {} not found", std::any::type_name::<T>()));
         Res { value }
     }
 
@@ -79,9 +80,10 @@ impl<T: Resource> SystemParam for ResMut<'_, T> {
     fn init_state(_world: &mut World) -> Self::State {}
 
     fn fetch<'w, 's>(world: &'w World, _state: &'s mut Self::State) -> ResMut<'w, T> {
-        let value = world.resources.get_mut::<T>().unwrap_or_else(|| {
-            panic!("resource {} not found", std::any::type_name::<T>())
-        });
+        let value = world
+            .resources
+            .get_mut::<T>()
+            .unwrap_or_else(|| panic!("resource {} not found", std::any::type_name::<T>()));
         ResMut { value }
     }
 

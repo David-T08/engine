@@ -73,10 +73,18 @@ fn messages_survive_one_update_then_drop() {
     messages.write(Hit(1));
 
     messages.update(); // frame 2: Hit(1) moves to the older buffer
-    assert_eq!(read_all(&messages, 0), vec![1], "still readable one frame later");
+    assert_eq!(
+        read_all(&messages, 0),
+        vec![1],
+        "still readable one frame later"
+    );
 
     messages.update(); // frame 3: Hit(1) is dropped
-    assert_eq!(read_all(&messages, 0), Vec::<u32>::new(), "gone after two updates");
+    assert_eq!(
+        read_all(&messages, 0),
+        Vec::<u32>::new(),
+        "gone after two updates"
+    );
 }
 
 #[test]

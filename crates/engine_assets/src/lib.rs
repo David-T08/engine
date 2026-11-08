@@ -13,10 +13,9 @@ pub mod prelude {
     pub use crate::material::Material;
     pub use crate::mesh::Mesh;
     pub use crate::model::Model;
-    pub use crate::server::{AssetStore, AssetServer};
+    pub use crate::server::{AssetServer, AssetStore};
 }
-
-pub use prelude::*;
 
 pub(crate) use material::RawMaterial;
 pub(crate) use model::RawModel;
+pub use prelude::*;

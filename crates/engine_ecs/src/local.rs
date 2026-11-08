@@ -1,14 +1,15 @@
 use std::ops::{Deref, DerefMut};
 
-use crate::{prelude::*, system::param::SystemParam};
+use crate::prelude::*;
+use crate::system::param::SystemParam;
 
 pub struct Local<'s, T> {
-    value: &'s mut T
+    value: &'s mut T,
 }
 
-impl<T> SystemParam for Local<'_, T> 
-where 
-    T: Default + Send + Sync + 'static
+impl<T> SystemParam for Local<'_, T>
+where
+    T: Default + Send + Sync + 'static,
 {
     type State = T;
     type Item<'world, 'state> = Local<'state, T>;
@@ -17,7 +18,10 @@ where
         Self::State::default()
     }
 
-    fn fetch<'world, 'state>(_world: &'world World, state: &'state mut Self::State) -> Self::Item<'world, 'state> {
+    fn fetch<'world, 'state>(
+        _world: &'world World,
+        state: &'state mut Self::State,
+    ) -> Self::Item<'world, 'state> {
         Local { value: state }
     }
 }

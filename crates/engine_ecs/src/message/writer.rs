@@ -9,7 +9,7 @@ pub struct MessageWriter<'w, M: Message> {
 }
 
 impl<M: Message> MessageWriter<'_, M> {
-    pub fn write(&mut self, message: M) -> usize  {
+    pub fn write(&mut self, message: M) -> usize {
         self.messages.write(message)
     }
 }
@@ -22,7 +22,10 @@ impl<M: Message> SystemParam for MessageWriter<'_, M> {
         0
     }
 
-    fn fetch<'world, 'state>(world: &'world World, _state: &'state mut Self::State) -> Self::Item<'world, 'state> {
+    fn fetch<'world, 'state>(
+        world: &'world World,
+        _state: &'state mut Self::State,
+    ) -> Self::Item<'world, 'state> {
         MessageWriter {
             messages: <ResMut<Messages<M>> as SystemParam>::fetch(world, &mut ()),
         }

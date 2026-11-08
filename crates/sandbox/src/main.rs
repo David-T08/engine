@@ -84,7 +84,7 @@ fn handle_camera_input(
     input: Res<Input>,
     time: Res<Time>,
     mut camera: ResMut<Camera>,
-    mut controller: ResMut<CameraController>
+    mut controller: ResMut<CameraController>,
 ) {
     for key in [KeyCode::A, KeyCode::W, KeyCode::S, KeyCode::D] {
         controller.handle_key(key, input.held(key));
@@ -94,6 +94,7 @@ fn handle_camera_input(
 }
 
 use std::f32::consts::PI;
+use std::time::Duration;
 
 fn mut_startup(world: &mut World) {
     let (suzanne, homer, spot) = {
@@ -143,6 +144,13 @@ fn mut_startup(world: &mut World) {
     assert!(world.contains(cow));
 }
 
-fn print_time(time: Res<Time>) {
-    log::info!("frame: {}, delta: {}", time.frame(), time.delta())
+fn print_time(time: Res<Time>, mut last_elapsed: Local<Duration>) {
+    let frame = time.frame();
+    let delta_now = time.delta();
+    let elapsed = time.elapsed();
+    log::info!(
+        "frame: {frame}, delta: {delta_now}, change: {}",
+        (elapsed - *last_elapsed).as_millis()
+    );
+    *last_elapsed = elapsed;
 }

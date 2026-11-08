@@ -1,9 +1,7 @@
 use std::sync::Arc;
-use std::sync::atomic::AtomicU32;
-use std::sync::atomic::Ordering;
+use std::sync::atomic::{AtomicU32, Ordering};
 
-use crate::access::SystemAccess;
-use crate::access::TypeDesc;
+use crate::access::{SystemAccess, TypeDesc};
 use crate::prelude::*;
 use crate::system::System;
 
@@ -35,11 +33,7 @@ where
 }
 
 fn positions(world: &World) -> Vec<f32> {
-    let mut values: Vec<f32> = world
-        .query::<&Position>()
-        .iter()
-        .map(|p| p.0)
-        .collect();
+    let mut values: Vec<f32> = world.query::<&Position>().iter().map(|p| p.0).collect();
     values.sort_by(f32::total_cmp);
     values
 }
@@ -193,10 +187,18 @@ fn local_is_per_system_not_per_function() {
     assert_eq!(*world.resource::<Counter>(), Counter(3));
 
     second.run(&mut world);
-    assert_eq!(*world.resource::<Counter>(), Counter(1), "second system's Local starts fresh");
+    assert_eq!(
+        *world.resource::<Counter>(),
+        Counter(1),
+        "second system's Local starts fresh"
+    );
 
     first.run(&mut world);
-    assert_eq!(*world.resource::<Counter>(), Counter(4), "first system's Local was untouched");
+    assert_eq!(
+        *world.resource::<Counter>(),
+        Counter(4),
+        "first system's Local was untouched"
+    );
 }
 
 fn collect_into_local(mut seen: Local<Vec<u32>>, mut out: ResMut<Counter>) {
@@ -290,7 +292,10 @@ fn commands_are_deferred_until_applied() {
     let mut system = spawn_with_commands.into_system();
 
     system.run(&mut world);
-    assert!(positions(&world).is_empty(), "spawn should not happen mid-system");
+    assert!(
+        positions(&world).is_empty(),
+        "spawn should not happen mid-system"
+    );
 
     system.apply(&mut world);
     assert_eq!(positions(&world), vec![5.0]);
@@ -356,7 +361,10 @@ fn schedule_runs_systems_in_registration_order() {
     schedule.run(&mut world);
     schedule.run(&mut world);
 
-    assert_eq!(world.resource::<Log>().0, vec!["first", "second", "first", "second"]);
+    assert_eq!(
+        world.resource::<Log>().0,
+        vec!["first", "second", "first", "second"]
+    );
 }
 
 // ── Access checks at registration ──
@@ -416,7 +424,13 @@ fn shared_reads_are_fine() {
     let _ = two_reads.into_system();
 }
 
-fn different_writes(_a: Query<&mut Position>, _b: Query<&mut Velocity>, _c: ResMut<Counter>, _d: ResMut<Log>) {}
+fn different_writes(
+    _a: Query<&mut Position>,
+    _b: Query<&mut Velocity>,
+    _c: ResMut<Counter>,
+    _d: ResMut<Log>,
+) {
+}
 
 #[test]
 fn writes_to_different_types_are_fine() {
@@ -450,7 +464,12 @@ fn zero_params_and_local_or_commands_report_none() {
 
 #[test]
 fn exclusive_system_reports_exclusive() {
-    assert!(exclusive_spawn_and_modify.into_system().access().is_exclusive());
+    assert!(
+        exclusive_spawn_and_modify
+            .into_system()
+            .access()
+            .is_exclusive()
+    );
 }
 
 fn reads_position_writes_counter(_q: Query<&Position>, _c: ResMut<Counter>) {}
@@ -473,12 +492,18 @@ fn shared_access_records_the_right_types() {
 fn systems_are_compatible_or_not() {
     let reader = reads_position_writes_counter.into_system();
     let writer = apply_velocity.into_system(); // writes Position
-    let other = increment.into_system();       // writes Counter
+    let other = increment.into_system(); // writes Counter
     let exclusive = exclusive_spawn_and_modify.into_system();
     let none = zero_params.into_system();
 
-    assert!(!reader.access().is_compatible(writer.access()), "Position read vs write");
-    assert!(!reader.access().is_compatible(other.access()), "Counter write vs write");
+    assert!(
+        !reader.access().is_compatible(writer.access()),
+        "Position read vs write"
+    );
+    assert!(
+        !reader.access().is_compatible(other.access()),
+        "Counter write vs write"
+    );
     assert!(!writer.access().is_compatible(exclusive.access()));
     assert!(none.access().is_compatible(exclusive.access()));
 }

@@ -2,7 +2,7 @@ use crate::system::param::SystemParam;
 use crate::world::World;
 
 pub struct Commands<'s> {
-    buffer: &'s mut hecs::CommandBuffer
+    buffer: &'s mut hecs::CommandBuffer,
 }
 
 impl SystemParam for Commands<'_> {

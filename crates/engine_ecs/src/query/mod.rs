@@ -1,7 +1,7 @@
 use super::prelude::*;
 use crate::access::WorldAccess;
-use crate::system::param::SystemParam;
 use crate::query::access::QueryAccess;
+use crate::system::param::SystemParam;
 
 pub mod access;
 
@@ -15,10 +15,10 @@ impl<Q: hecs::Query + QueryAccess + 'static> SystemParam for Query<'_, Q> {
 
     fn init_state(_world: &mut World) -> Self::State {}
     fn apply(_state: &mut Self::State, _world: &mut World) {}
-    
+
     fn fetch<'w, 's>(world: &'w World, _state: &'s mut Self::State) -> Self::Item<'w, 's> {
         Query {
-            borrow: world.query::<Q>()
+            borrow: world.query::<Q>(),
         }
     }
 

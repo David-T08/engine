@@ -1,8 +1,7 @@
 use std::any::TypeId;
 use std::collections::HashSet;
 use std::fmt;
-use std::hash::Hash;
-use std::hash::Hasher;
+use std::hash::{Hash, Hasher};
 
 #[derive(Debug, Clone, Copy)]
 pub struct TypeDesc {
@@ -383,19 +382,29 @@ mod tests {
     struct B;
     struct C;
 
-    fn a() -> TypeDesc { TypeDesc::of::<A>() }
-    fn b() -> TypeDesc { TypeDesc::of::<B>() }
-    fn c() -> TypeDesc { TypeDesc::of::<C>() }
+    fn a() -> TypeDesc {
+        TypeDesc::of::<A>()
+    }
+    fn b() -> TypeDesc {
+        TypeDesc::of::<B>()
+    }
+    fn c() -> TypeDesc {
+        TypeDesc::of::<C>()
+    }
 
     fn included(items: &[TypeDesc]) -> InvertibleTypeSet {
         let mut set = InvertibleTypeSet::new();
-        for &item in items { set.insert(item); }
+        for &item in items {
+            set.insert(item);
+        }
         set
     }
 
     fn excluded(items: &[TypeDesc]) -> InvertibleTypeSet {
         let mut set = InvertibleTypeSet::all();
-        for &item in items { set.remove(item); }
+        for &item in items {
+            set.remove(item);
+        }
         set
     }
 
@@ -445,7 +454,14 @@ mod tests {
         assert!(!w.is_compatible(&r));
         assert!(!r.is_compatible(&w));
         assert!(!w.is_compatible(&w.clone()));
-        assert_eq!(w.conflicts(&r), Conflicts::Individual({ let mut s = TypeSet::new(); s.insert(a()); s }));
+        assert_eq!(
+            w.conflicts(&r),
+            Conflicts::Individual({
+                let mut s = TypeSet::new();
+                s.insert(a());
+                s
+            })
+        );
     }
 
     #[test]
@@ -463,7 +479,14 @@ mod tests {
         let mut r = Access::new();
         r.add_read(c());
         assert!(!all.is_compatible(&r));
-        assert_eq!(all.conflicts(&r), Conflicts::Individual({ let mut s = TypeSet::new(); s.insert(c()); s }));
+        assert_eq!(
+            all.conflicts(&r),
+            Conflicts::Individual({
+                let mut s = TypeSet::new();
+                s.insert(c());
+                s
+            })
+        );
         assert!(all.is_compatible(&Access::new()));
         assert_eq!(all.conflicts(&Access::write_all()), Conflicts::All);
     }

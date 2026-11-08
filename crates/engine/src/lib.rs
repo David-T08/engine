@@ -13,18 +13,16 @@ use engine_platform::window::PlatformWindow;
 use engine_render::instance::mesh::MeshInstance;
 use engine_render::{DrawList, Renderer, TextureId};
 use engine_util::IdVec;
-
 use prelude::*;
 
 use crate::gpu_assets::LoadedModel;
 mod gpu_assets;
 
 pub mod prelude {
-    pub use engine_core::prelude::*;
-    pub use glam::{Quat, Vec2, Vec3};
-
-    pub use engine_ecs::prelude::*; 
     pub use engine_assets::prelude::*;
+    pub use engine_core::prelude::*;
+    pub use engine_ecs::prelude::*;
+    pub use glam::{Quat, Vec2, Vec3};
 
     pub use crate::App;
 }
@@ -54,7 +52,7 @@ impl App {
 pub struct AppBuilder {
     title: String,
     scheduler: Scheduler,
-    world: World
+    world: World,
 }
 
 impl AppBuilder {
@@ -103,7 +101,8 @@ impl AppBuilder {
 
     pub fn add_message<M: Message>(mut self) -> Self {
         self.world.insert_resource(Messages::<M>::default());
-        self.scheduler.add_system(First, engine_ecs::message::update_messages::<M>);
+        self.scheduler
+            .add_system(First, engine_ecs::message::update_messages::<M>);
         self
     }
 
@@ -117,7 +116,7 @@ impl AppBuilder {
 
             textures: IdVec::new(),
             models: IdVec::new(),
-            scheduler: self.scheduler
+            scheduler: self.scheduler,
         };
 
         init_logging();
@@ -150,29 +149,29 @@ impl Application for App {
 
     fn frame(&mut self, input: &Input) {
         *self.world.resource_mut::<Input>() = *input;
-    
+
         self.scheduler.run(ScheduleId::First, &mut self.world);
         self.build_gpu_assets();
-        
+
         self.scheduler.run(ScheduleId::PreUpdate, &mut self.world);
-    
+
         let delta = self.world.resource::<Time>().delta();
         let steps = self.world.resource_mut::<FixedTime>().accumulate(delta);
-        
+
         for _ in 0..steps {
             self.scheduler.run(ScheduleId::FixedUpdate, &mut self.world)
-        };
-        
+        }
+
         self.scheduler.run(ScheduleId::Update, &mut self.world);
         self.scheduler.run(ScheduleId::PostUpdate, &mut self.world);
         self.scheduler.run(ScheduleId::Last, &mut self.world);
-    
+
         self.extract();
-    
+
         let Some(renderer) = self.renderer.as_mut() else {
             return;
         };
-    
+
         match renderer.render(&self.draw_list) {
             Ok(_) => {}
             Err(e) => {
@@ -233,7 +232,10 @@ impl App {
     fn extract(&mut self) {
         self.draw_list.clear();
 
-        self.draw_list.view_proj = self.world.resource::<Camera>().build_view_projection_matrix();
+        self.draw_list.view_proj = self
+            .world
+            .resource::<Camera>()
+            .build_view_projection_matrix();
 
         for (transform, model_ref, material_override) in self
             .world
@@ -245,15 +247,19 @@ impl App {
             };
 
             let model = transform.to_matrix();
-            let override_texture = material_override
-                .and_then(|o| self.textures.get(o.texture).copied());
+            let override_texture =
+                material_override.and_then(|o| self.textures.get(o.texture).copied());
 
             for &(mesh, image) in &loaded.parts {
                 let texture = override_texture
                     .or_else(|| image.and_then(|h| self.textures.get(h).copied()))
                     .unwrap_or(TextureId::MISSING);
 
-                self.draw_list.meshes.push(MeshInstance { mesh, texture, model });
+                self.draw_list.meshes.push(MeshInstance {
+                    mesh,
+                    texture,
+                    model,
+                });
             }
         }
     }

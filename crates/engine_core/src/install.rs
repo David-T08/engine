@@ -7,7 +7,7 @@ pub fn install(world: &mut World, scheduler: &mut Scheduler) {
     use engine_assets::{AssetServer, Filter};
 
     use crate::systems;
-    
+
     world.insert_resource(Time::new());
     world.insert_resource(FixedTime::default());
     world.insert_resource(Input::new());

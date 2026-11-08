@@ -35,7 +35,7 @@ impl World {
     }
 
     pub fn remove<T: hecs::Bundle + 'static>(&mut self, entity: hecs::Entity) -> Option<T> {
-       self.entities.remove::<T>(entity).ok()
+        self.entities.remove::<T>(entity).ok()
     }
 
     pub fn get<'a, T: hecs::ComponentRef<'a>>(&'a self, entity: hecs::Entity) -> Option<T::Ref> {
@@ -53,11 +53,11 @@ impl World {
     pub fn query<Q: hecs::Query>(&self) -> hecs::QueryBorrow<'_, Q> {
         self.entities.query::<Q>()
     }
-    
+
     pub fn query_mut<Q: hecs::Query>(&mut self) -> hecs::QueryMut<'_, Q> {
         self.entities.query_mut::<Q>()
     }
-    
+
     pub fn insert_resource<T: Resource>(&mut self, value: T) {
         self.resources.insert(value);
     }

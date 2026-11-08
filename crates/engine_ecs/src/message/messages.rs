@@ -1,8 +1,7 @@
 use std::ops::{Deref, DerefMut};
 
-use crate::resource::ResMut;
-
 use super::{Message, MessageInstance};
+use crate::resource::ResMut;
 
 pub struct Messages<M: Message> {
     pub(crate) buf_a: MessageSequence<M>,
@@ -19,12 +18,9 @@ impl<M: Message> Messages<M> {
 
     pub fn write(&mut self, message: M) -> usize {
         let id = self.count;
-        
-        let instance = MessageInstance {
-            id,
-            message
-        };
-        
+
+        let instance = MessageInstance { id, message };
+
         self.buf_b.push(instance);
         self.count += 1;
 
@@ -32,9 +28,10 @@ impl<M: Message> Messages<M> {
     }
 
     pub fn read_from(&self, id: usize) -> impl Iterator<Item = &M> {
-        self.buf_a.iter()
+        self.buf_a
+            .iter()
             .chain(self.buf_b.iter())
-            .filter(move |m| m.id >= id )
+            .filter(move |m| m.id >= id)
             .map(|m| &m.message)
     }
 }

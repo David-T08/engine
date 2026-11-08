@@ -15,5 +15,5 @@ impl<E: Send + Sync + 'static> Message for E {}
 
 pub(crate) struct MessageInstance<M: Message> {
     pub id: usize,
-    pub message: M
+    pub message: M,
 }

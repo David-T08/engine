@@ -6,7 +6,7 @@ use crate::system::param::SystemParam;
 
 pub struct MessageReader<'w, 's, M: Message> {
     messages: Res<'w, Messages<M>>,
-    cursor: &'s mut usize
+    cursor: &'s mut usize,
 }
 
 impl<M: Message> MessageReader<'_, '_, M> {
@@ -27,7 +27,7 @@ impl<M: Message> MessageReader<'_, '_, M> {
 
 impl<M: Message> SystemParam for MessageReader<'_, '_, M> {
     const READ_ONLY: bool = true;
-    
+
     type State = usize;
     type Item<'world, 'state> = MessageReader<'world, 'state, M>;
 
@@ -35,10 +35,13 @@ impl<M: Message> SystemParam for MessageReader<'_, '_, M> {
         0
     }
 
-    fn fetch<'world, 'state>(world: &'world World, state: &'state mut Self::State) -> Self::Item<'world, 'state> {
+    fn fetch<'world, 'state>(
+        world: &'world World,
+        state: &'state mut Self::State,
+    ) -> Self::Item<'world, 'state> {
         MessageReader {
             messages: <Res<Messages<M>> as SystemParam>::fetch(world, &mut ()),
-            cursor: state
+            cursor: state,
         }
     }
 

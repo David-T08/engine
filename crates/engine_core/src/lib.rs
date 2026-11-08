@@ -6,10 +6,9 @@ pub mod scheduler;
 pub mod prelude {
     pub use crate::components::*;
     pub use crate::resources::*;
-
     pub use crate::scheduler::ScheduleId;
 }
 
-mod systems;
 mod install;
+mod systems;
 pub use install::install;
