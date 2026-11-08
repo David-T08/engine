@@ -1,5 +1,7 @@
 use engine::prelude::*;
 
+pub struct Spinnable;
+
 struct CameraController {
     speed: f32,
     is_forward_pressed: bool,
@@ -74,6 +76,7 @@ fn main() {
         .title("float:aa")
         .startup(mut_startup)
         .update(handle_camera_input)
+        .update(spin_spinnables)
         // .fixed_update(print_time)
         .init_resource(CameraController::new(3.5))
         .init_resource(Camera::new(Vec3::new(0.0, 0.0, 5.0), Vec3::ZERO))
@@ -141,7 +144,34 @@ fn mut_startup(world: &mut World) {
         transform.position.y += 0.5;
     }
 
+    let cube = {
+        let mut assets = world.resource_mut::<AssetServer>();
+        assets.add_mesh(Mesh::cube(1.0))
+    };
+    
+    for x in -5..5 {
+        let entity = world.spawn((
+            Transform::with_position(Vec3::new(x as f32 + (0.5 * x as f32), -1.5, 0.0)),
+            ModelRef(cube)
+        ));
+
+        if x == 0 {
+            world.insert(entity, (Spinnable,));
+        }
+    }
+
     assert!(world.contains(cow));
+}
+
+fn spin_spinnables(mut objects: Query<With<&mut Transform, &Spinnable>>, time: Res<Time>) {
+    let step = Quat::from_rotation_y(2.0 * time.delta());
+    let step_2 = Quat::from_rotation_x(1.52 * time.delta());
+
+    let step = step * step_2;
+
+    for transform in objects.iter() {
+        transform.rotation = (step * transform.rotation).normalize();
+    }
 }
 
 fn print_time(time: Res<Time>, mut last_elapsed: Local<Duration>) {

@@ -1,11 +1,10 @@
 use std::collections::HashMap;
-use std::num::NonZeroU32;
 use std::path::{Path, PathBuf};
 
 use engine_util::{Id, IdCounter};
 
 use crate::image::Wrap;
-use crate::{AssetResult, Filter, Handle, Image, Material, Model, RawModel};
+use crate::{AssetResult, Filter, Handle, Image, Material, Mesh, Model, RawModel};
 
 pub struct AssetStore<T, S = ()> {
     assets: HashMap<Handle<T>, T>,
@@ -129,6 +128,14 @@ impl AssetServer {
         self.images.process_pending(|path: &Path, settings| {
             crate::image::load_image(path, *settings, Wrap::default())
         });
+    }
+
+    pub fn add_model(&mut self, model: Model) -> Handle<Model> {
+        self.models.add(model)
+    }
+    
+    pub fn add_mesh(&mut self, mesh: Mesh) -> Handle<Model> {
+        self.models.add(Model::from_mesh(mesh))
     }
 
     pub fn load_model(&mut self, path: impl AsRef<Path>) -> Handle<Model> {

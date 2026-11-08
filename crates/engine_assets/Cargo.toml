@@ -10,3 +10,4 @@ log.workspace = true
 image = { version = "0.25.10", default-features = false, features = ["png", "jpeg"] }
 
 engine_util.workspace = true
+glam.workspace = true
