@@ -6,6 +6,8 @@ pub mod resource;
 pub mod schedule;
 pub mod system;
 pub mod world;
+pub mod hierarchy;
+pub mod required;
 
 pub mod prelude {
     pub use hecs::{Bundle, DynamicBundle, Entity, With, Without};
@@ -18,4 +20,5 @@ pub mod prelude {
     pub use crate::system::IntoSystem;
     pub use crate::system::commands::Commands;
     pub use crate::world::World;
+    pub use crate::hierarchy::{ChildOf, Children};
 }

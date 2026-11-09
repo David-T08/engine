@@ -3,10 +3,17 @@ use engine_ecs::prelude::*;
 use crate::prelude::*;
 use crate::scheduler::Scheduler;
 
+fn apply_required_components(world: &mut World) {
+    world.apply_required();
+}
+
 pub fn install(world: &mut World, scheduler: &mut Scheduler) {
     use engine_assets::{AssetServer, Filter};
 
     use crate::systems;
+
+    world.register_required::<Transform, GlobalTransform>();
+    scheduler.add_system(ScheduleId::PostUpdate, apply_required_components);
 
     world.insert_resource(Time::new());
     world.insert_resource(FixedTime::default());
@@ -15,4 +22,5 @@ pub fn install(world: &mut World, scheduler: &mut Scheduler) {
 
     scheduler.add_system(ScheduleId::First, systems::update_time);
     scheduler.add_system(ScheduleId::First, systems::process_asset_server_pending);
+    scheduler.add_system(ScheduleId::PostUpdate, systems::propagate_transforms);
 }
