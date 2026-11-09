@@ -1,4 +1,5 @@
 use engine_ecs::prelude::*;
+
 use crate::prelude::*;
 
 pub fn propagate_transforms(world: &mut World) {
@@ -22,7 +23,7 @@ fn propagate(world: &World, entity: Entity, global: GlobalTransform) {
 
     let children = match world.get::<&Children>(entity) {
         Some(c) => c.to_vec(),
-        None => return
+        None => return,
     };
 
     for child in children {

@@ -1,6 +1,7 @@
-use engine::prelude::*;
 use std::f32::consts::PI;
 use std::time::Duration;
+
+use engine::prelude::*;
 
 pub struct Spinnable;
 
@@ -13,7 +14,12 @@ struct CameraController {
 
 impl CameraController {
     fn new(speed: f32, turn_speed: f32) -> Self {
-        Self { speed, turn_speed, yaw: 0.0, pitch: 0.0 }
+        Self {
+            speed,
+            turn_speed,
+            yaw: 0.0,
+            pitch: 0.0,
+        }
     }
 }
 
@@ -38,22 +44,39 @@ fn handle_camera_input(
 
     for (transform, controller) in cameras.iter() {
         let turn = controller.turn_speed * delta;
-        if input.held(KeyCode::Left) { controller.yaw += turn; }
-        if input.held(KeyCode::Right) { controller.yaw -= turn; }
-        if input.held(KeyCode::Up) { controller.pitch += turn; }
-        if input.held(KeyCode::Down) { controller.pitch -= turn; }
+        if input.held(KeyCode::Left) {
+            controller.yaw += turn;
+        }
+        if input.held(KeyCode::Right) {
+            controller.yaw -= turn;
+        }
+        if input.held(KeyCode::Up) {
+            controller.pitch += turn;
+        }
+        if input.held(KeyCode::Down) {
+            controller.pitch -= turn;
+        }
         controller.pitch = controller.pitch.clamp(-1.5, 1.5);
 
-        transform.rotation = Quat::from_rotation_y(controller.yaw) * Quat::from_rotation_x(controller.pitch);
+        transform.rotation =
+            Quat::from_rotation_y(controller.yaw) * Quat::from_rotation_x(controller.pitch);
 
         let forward = transform.rotation * Vec3::NEG_Z;
         let right = transform.rotation * Vec3::X;
 
         let mut movement = Vec3::ZERO;
-        if input.held(KeyCode::W) { movement += forward; }
-        if input.held(KeyCode::S) { movement -= forward; }
-        if input.held(KeyCode::D) { movement += right; }
-        if input.held(KeyCode::A) { movement -= right; }
+        if input.held(KeyCode::W) {
+            movement += forward;
+        }
+        if input.held(KeyCode::S) {
+            movement -= forward;
+        }
+        if input.held(KeyCode::D) {
+            movement += right;
+        }
+        if input.held(KeyCode::A) {
+            movement -= right;
+        }
 
         transform.position += movement.normalize_or_zero() * controller.speed * delta;
     }
@@ -73,7 +96,7 @@ fn mut_startup(world: &mut World) {
         MainCamera,
         Camera::default(),
         Transform::IDENTITY,
-        CameraController::new(3.5, 1.5)
+        CameraController::new(3.5, 1.5),
     ));
 
     world.spawn((
@@ -115,29 +138,32 @@ fn mut_startup(world: &mut World) {
         let mut assets = world.resource_mut::<AssetServer>();
         assets.add_mesh(Mesh::cube(1.0))
     };
-    
+
     for x in -5..5 {
         let entity = world.spawn((
             Transform::with_position(Vec3::new(x as f32 + (0.5 * x as f32), -1.5, 0.0)),
-            ModelRef(cube)
+            ModelRef(cube),
         ));
 
         if x == 0 {
             world.insert(entity, (Spinnable,));
 
-            let hom = world.spawn_child(entity, (
-                Transform {
-                    position: -homer_center * homer_scale,
-                    rotation: Quat::IDENTITY,
-                    scale: Vec3::splat(homer_scale),
-                },
-                ModelRef(homer),
-            ));
+            let hom = world.spawn_child(
+                entity,
+                (
+                    Transform {
+                        position: -homer_center * homer_scale,
+                        rotation: Quat::IDENTITY,
+                        scale: Vec3::splat(homer_scale),
+                    },
+                    ModelRef(homer),
+                ),
+            );
 
-            world.spawn_child(entity, (
-                Transform::with_position(Vec3::Y * 1.5),
-                ModelRef(cube)
-            ));
+            world.spawn_child(
+                entity,
+                (Transform::with_position(Vec3::Y * 1.5), ModelRef(cube)),
+            );
         }
     }
 

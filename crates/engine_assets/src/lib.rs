@@ -4,8 +4,8 @@ pub mod image;
 pub mod material;
 pub mod mesh;
 pub mod model;
-pub mod server;
 pub mod primitives;
+pub mod server;
 
 pub mod prelude {
     pub use crate::error::{AssetError, AssetResult};
@@ -14,8 +14,8 @@ pub mod prelude {
     pub use crate::material::Material;
     pub use crate::mesh::Mesh;
     pub use crate::model::Model;
-    pub use crate::server::{AssetServer, AssetStore};
     pub use crate::primitives;
+    pub use crate::server::{AssetServer, AssetStore};
 }
 
 pub(crate) use material::RawMaterial;

@@ -2,7 +2,8 @@ use std::sync::atomic::{AtomicU32, Ordering};
 
 use hecs::Entity;
 
-use crate::{prelude::*, system::System};
+use crate::prelude::*;
+use crate::system::System;
 
 struct Car;
 struct Wheel;
@@ -72,7 +73,11 @@ fn system_reads_parent_through_query() {
     assert!(seen.iter().all(|&p| p == car));
 }
 
-fn roots_only(mut roots: Query<(Entity, &Car)>, mut orphans: Query<&ChildOf>, mut out: ResMut<Counter>) {
+fn roots_only(
+    mut roots: Query<(Entity, &Car)>,
+    mut orphans: Query<&ChildOf>,
+    mut out: ResMut<Counter>,
+) {
     // Not a hierarchy op, just checks that ChildOf can sit beside other queries.
     out.0 = roots.iter().count() as u32 + orphans.iter().count() as u32;
 }

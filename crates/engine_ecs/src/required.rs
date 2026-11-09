@@ -16,7 +16,10 @@ impl RequiredComponents {
         &mut self,
         ctor: impl Fn() -> B + Send + Sync + 'static,
     ) {
-        if !self.registered.insert((TypeId::of::<A>(), TypeId::of::<B>())) {
+        if !self
+            .registered
+            .insert((TypeId::of::<A>(), TypeId::of::<B>()))
+        {
             return;
         }
 

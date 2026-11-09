@@ -42,9 +42,9 @@ impl Transform {
     pub const IDENTITY: Transform = Transform {
         position: Vec3::ZERO,
         rotation: Quat::IDENTITY,
-        scale: Vec3::ONE
+        scale: Vec3::ONE,
     };
-    
+
     pub fn new(position: Vec3, rotation: Quat, scale: Vec3) -> Self {
         Self {
             position,
@@ -52,11 +52,11 @@ impl Transform {
             scale,
         }
     }
-    
+
     pub fn with_position(position: Vec3) -> Self {
         Self::new(position, Quat::IDENTITY, Vec3::ONE)
     }
-    
+
     pub fn to_matrix(self) -> Mat4 {
         glam::Mat4::from_scale_rotation_translation(self.scale, self.rotation, self.position)
     }

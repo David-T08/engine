@@ -186,7 +186,7 @@ impl Application for App {
             for camera in self.world.query::<With<&mut Camera, &MainCamera>>().iter() {
                 camera.aspect = width as f32 / height as f32;
             }
-            
+
             r.resize(width, height);
         }
     }
@@ -238,13 +238,13 @@ impl App {
         let mut cameras = self
             .world
             .query::<With<(&mut Camera, &GlobalTransform), &MainCamera>>();
-        
+
         let Some((camera, global)) = cameras.iter().next() else {
             return;
         };
 
         let Some(window) = self.window.as_ref() else {
-            return
+            return;
         };
 
         let (width, height) = window.size();

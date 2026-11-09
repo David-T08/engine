@@ -1,9 +1,9 @@
 use atomic_refcell::{AtomicRef, AtomicRefMut};
 use hecs::{DynamicBundle, Entity};
 
-use crate::resource::{Resource, Resources};
 use crate::hierarchy::{ChildOf, Children};
 use crate::required::RequiredComponents;
+use crate::resource::{Resource, Resources};
 
 pub struct World {
     pub(crate) entities: hecs::World,
@@ -16,7 +16,7 @@ impl World {
         Self {
             entities: hecs::World::new(),
             resources: Resources::default(),
-            required: RequiredComponents::default()
+            required: RequiredComponents::default(),
         }
     }
 
@@ -34,13 +34,13 @@ impl World {
 
     pub fn despawn(&mut self, entity: Entity) -> bool {
         self.remove_parent(entity);
-    
+
         if let Some(children) = self.remove_one::<Children>(entity) {
             for child in children.0 {
                 let _ = self.entities.remove_one::<ChildOf>(child);
             }
         }
-    
+
         self.entities.despawn(entity).is_ok()
     }
 

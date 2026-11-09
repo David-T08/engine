@@ -64,7 +64,7 @@ impl MeshBuilder {
             normals: self.normals,
             uvs: self.uvs,
             indices: self.indices,
-            material: None
+            material: None,
         }
     }
 }
@@ -97,7 +97,12 @@ impl Mesh {
 
     pub fn quad(width: f32, height: f32) -> Self {
         let mut builder = MeshBuilder::default();
-        builder.face(Vec3::ZERO, Vec3::X * (width / 2.0), Vec3::Y * (height / 2.0), Vec3::Z);
+        builder.face(
+            Vec3::ZERO,
+            Vec3::X * (width / 2.0),
+            Vec3::Y * (height / 2.0),
+            Vec3::Z,
+        );
         builder.build()
     }
 

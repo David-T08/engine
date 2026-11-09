@@ -133,7 +133,7 @@ impl AssetServer {
     pub fn add_model(&mut self, model: Model) -> Handle<Model> {
         self.models.add(model)
     }
-    
+
     pub fn add_mesh(&mut self, mesh: Mesh) -> Handle<Model> {
         self.models.add(Model::from_mesh(mesh))
     }

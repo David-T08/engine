@@ -11,7 +11,7 @@ impl Model {
     pub fn from_mesh(mesh: Mesh) -> Self {
         Self {
             meshes: vec![mesh],
-            materials: Vec::new()
+            materials: Vec::new(),
         }
     }
 }
