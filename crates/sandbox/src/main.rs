@@ -6,70 +6,14 @@ pub struct Spinnable;
 
 struct CameraController {
     speed: f32,
-    is_forward_pressed: bool,
-    is_backward_pressed: bool,
-    is_left_pressed: bool,
-    is_right_pressed: bool,
+    turn_speed: f32,
+    yaw: f32,
+    pitch: f32,
 }
 
 impl CameraController {
-    fn new(speed: f32) -> Self {
-        Self {
-            speed,
-            is_forward_pressed: false,
-            is_backward_pressed: false,
-            is_left_pressed: false,
-            is_right_pressed: false,
-        }
-    }
-
-    fn handle_key(&mut self, code: KeyCode, is_pressed: bool) -> bool {
-        match code {
-            KeyCode::W | KeyCode::Up => {
-                self.is_forward_pressed = is_pressed;
-                true
-            }
-            KeyCode::A | KeyCode::Left => {
-                self.is_left_pressed = is_pressed;
-                true
-            }
-            KeyCode::S | KeyCode::Down => {
-                self.is_backward_pressed = is_pressed;
-                true
-            }
-            KeyCode::D | KeyCode::Right => {
-                self.is_right_pressed = is_pressed;
-                true
-            }
-            _ => false,
-        }
-    }
-
-    fn update_camera(&self, camera: &mut Camera, delta: f32) {
-        let forward = camera.target - camera.eye;
-        let forward_norm = forward.normalize();
-        let forward_mag = forward.length();
-
-        let speed = self.speed * delta;
-
-        if self.is_forward_pressed && forward_mag > speed {
-            camera.eye += forward_norm * speed;
-        }
-        if self.is_backward_pressed {
-            camera.eye -= forward_norm * speed;
-        }
-
-        let right = forward_norm.cross(camera.up);
-
-        let forward = camera.target - camera.eye;
-        let forward_mag = forward.length();
-
-        if self.is_right_pressed {
-            camera.eye = camera.target - (forward + right * speed).normalize() * forward_mag;
-        }
-        if self.is_left_pressed {
-            camera.eye = camera.target - (forward - right * speed).normalize() * forward_mag;
-        }
+    fn new(speed: f32, turn_speed: f32) -> Self {
+        Self { speed, turn_speed, yaw: 0.0, pitch: 0.0 }
     }
 }
 
@@ -80,22 +24,39 @@ fn main() {
         .update(handle_camera_input)
         .update(spin_spinnables)
         // .fixed_update(print_time)
-        .init_resource(CameraController::new(3.5))
-        .init_resource(Camera::new(Vec3::new(0.0, 0.0, 5.0), Vec3::ZERO))
+        // .init_resource(CameraController::new(3.5))
+        // .init_resource(Camera::new(Vec3::new(0.0, 0.0, 5.0), Vec3::ZERO))
         .run();
 }
 
 fn handle_camera_input(
     input: Res<Input>,
     time: Res<Time>,
-    mut camera: ResMut<Camera>,
-    mut controller: ResMut<CameraController>,
+    mut cameras: Query<With<(&mut Transform, &mut CameraController), &MainCamera>>,
 ) {
-    for key in [KeyCode::A, KeyCode::W, KeyCode::S, KeyCode::D] {
-        controller.handle_key(key, input.held(key));
-    }
+    let delta = time.delta();
 
-    controller.update_camera(&mut camera, time.delta());
+    for (transform, controller) in cameras.iter() {
+        let turn = controller.turn_speed * delta;
+        if input.held(KeyCode::Left) { controller.yaw += turn; }
+        if input.held(KeyCode::Right) { controller.yaw -= turn; }
+        if input.held(KeyCode::Up) { controller.pitch += turn; }
+        if input.held(KeyCode::Down) { controller.pitch -= turn; }
+        controller.pitch = controller.pitch.clamp(-1.5, 1.5);
+
+        transform.rotation = Quat::from_rotation_y(controller.yaw) * Quat::from_rotation_x(controller.pitch);
+
+        let forward = transform.rotation * Vec3::NEG_Z;
+        let right = transform.rotation * Vec3::X;
+
+        let mut movement = Vec3::ZERO;
+        if input.held(KeyCode::W) { movement += forward; }
+        if input.held(KeyCode::S) { movement -= forward; }
+        if input.held(KeyCode::D) { movement += right; }
+        if input.held(KeyCode::A) { movement -= right; }
+
+        transform.position += movement.normalize_or_zero() * controller.speed * delta;
+    }
 }
 
 fn mut_startup(world: &mut World) {
@@ -107,6 +68,13 @@ fn mut_startup(world: &mut World) {
             assets.load_model("assets/spot/spot_triangulated.obj"),
         )
     };
+
+    world.spawn((
+        MainCamera,
+        Camera::default(),
+        Transform::IDENTITY,
+        CameraController::new(3.5, 1.5)
+    ));
 
     world.spawn((
         Transform {

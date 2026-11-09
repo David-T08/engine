@@ -183,7 +183,10 @@ impl Application for App {
 
     fn resize(&mut self, width: u32, height: u32) {
         if let Some(r) = self.renderer.as_mut() {
-            self.world.resource_mut::<Camera>().aspect = width as f32 / height as f32;
+            for camera in self.world.query::<With<&mut Camera, &MainCamera>>().iter() {
+                camera.aspect = width as f32 / height as f32;
+            }
+            
             r.resize(width, height);
         }
     }
@@ -232,10 +235,22 @@ impl App {
     fn extract(&mut self) {
         self.draw_list.clear();
 
-        self.draw_list.view_proj = self
+        let mut cameras = self
             .world
-            .resource::<Camera>()
-            .build_view_projection_matrix();
+            .query::<With<(&mut Camera, &GlobalTransform), &MainCamera>>();
+        
+        let Some((camera, global)) = cameras.iter().next() else {
+            return;
+        };
+
+        let Some(window) = self.window.as_ref() else {
+            return
+        };
+
+        let (width, height) = window.size();
+
+        camera.aspect = width as f32 / height as f32;
+        self.draw_list.view_proj = camera.view_projection(global);
 
         for (transform, model_ref, material_override) in self
             .world

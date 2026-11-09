@@ -39,6 +39,12 @@ impl GlobalTransform {
 }
 
 impl Transform {
+    pub const IDENTITY: Transform = Transform {
+        position: Vec3::ZERO,
+        rotation: Quat::IDENTITY,
+        scale: Vec3::ONE
+    };
+    
     pub fn new(position: Vec3, rotation: Quat, scale: Vec3) -> Self {
         Self {
             position,
