@@ -1,4 +1,6 @@
 use engine::prelude::*;
+use std::f32::consts::PI;
+use std::time::Duration;
 
 pub struct Spinnable;
 
@@ -96,9 +98,6 @@ fn handle_camera_input(
     controller.update_camera(&mut camera, time.delta());
 }
 
-use std::f32::consts::PI;
-use std::time::Duration;
-
 fn mut_startup(world: &mut World) {
     let (suzanne, homer, spot) = {
         let mut assets = world.resource_mut::<AssetServer>();
@@ -120,14 +119,14 @@ fn mut_startup(world: &mut World) {
 
     let homer_scale = 2.5;
     let homer_center = Vec3::new(0.499, 0.576, 0.492);
-    world.spawn((
-        Transform {
-            position: -homer_center * homer_scale,
-            rotation: Quat::IDENTITY,
-            scale: Vec3::splat(homer_scale),
-        },
-        ModelRef(homer),
-    ));
+    // world.spawn((
+    //     Transform {
+    //         position: -homer_center * homer_scale,
+    //         rotation: Quat::IDENTITY,
+    //         scale: Vec3::splat(homer_scale),
+    //     },
+    //     ModelRef(homer),
+    // ));
 
     let spot_rotation = Quat::from_rotation_y(PI);
     let spot_center = Vec3::new(0.0, 0.108, 0.190);
@@ -157,6 +156,20 @@ fn mut_startup(world: &mut World) {
 
         if x == 0 {
             world.insert(entity, (Spinnable,));
+
+            let hom = world.spawn_child(entity, (
+                Transform {
+                    position: -homer_center * homer_scale,
+                    rotation: Quat::IDENTITY,
+                    scale: Vec3::splat(homer_scale),
+                },
+                ModelRef(homer),
+            ));
+
+            world.spawn_child(entity, (
+                Transform::with_position(Vec3::Y * 1.5),
+                ModelRef(cube)
+            ));
         }
     }
 

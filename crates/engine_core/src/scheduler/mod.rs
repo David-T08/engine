@@ -1,5 +1,4 @@
 use engine_ecs::prelude::*;
-use engine_ecs::system::System;
 use strum::EnumCount;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumCount)]

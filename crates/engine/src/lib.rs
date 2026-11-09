@@ -239,7 +239,7 @@ impl App {
 
         for (transform, model_ref, material_override) in self
             .world
-            .query::<(&Transform, &ModelRef, Option<&MaterialOverride>)>()
+            .query::<(&GlobalTransform, &ModelRef, Option<&MaterialOverride>)>()
             .iter()
         {
             let Some(loaded) = self.models.get(model_ref.0) else {
