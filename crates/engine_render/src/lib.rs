@@ -22,6 +22,8 @@ pub mod samplers;
 pub mod texture;
 pub mod vertex;
 
+mod batch;
+
 pub use ids::*;
 use instance::mesh::MeshInstance;
 
@@ -72,6 +74,10 @@ pub struct Renderer {
     instance_capacity: usize,
 
     depth_view: wgpu::TextureView,
+    
+    sort_scratch: Vec<(u64, u32)>,
+    instance_scratch: Vec<InstanceRaw>,
+    batches: Vec<batch::Batch>,
 }
 
 impl Renderer {
@@ -379,6 +385,10 @@ impl Renderer {
 
             wireframe: false,
             depth_view,
+
+            sort_scratch: Vec::new(),
+            instance_scratch: Vec::new(),
+            batches: Vec::new(),
         })
     }
 
@@ -429,13 +439,20 @@ impl Renderer {
             bytemuck::cast_slice(&[self.camera_uniform]),
         );
 
-        let raws: Vec<InstanceRaw> = draw_list.meshes.iter().map(|m| m.to_raw()).collect();
+        batch::prepare_batches(
+            draw_list,
+            &mut self.sort_scratch,
+            &mut self.instance_scratch,
+            &mut self.batches,
+        );
 
-        self.ensure_instance_capacity(raws.len());
+        log::debug!("drawcalls went from: {} to {}", draw_list.meshes.len(), self.batches.len());
 
-        if !raws.is_empty() {
+        self.ensure_instance_capacity(self.instance_scratch.len());
+
+        if !self.instance_scratch.is_empty() {
             self.queue
-                .write_buffer(&self.instance_buffer, 0, bytemuck::cast_slice(&raws));
+                .write_buffer(&self.instance_buffer, 0, bytemuck::cast_slice(&self.instance_scratch));
         }
 
         {
@@ -476,26 +493,31 @@ impl Renderer {
             render_pass.set_bind_group(0, &self.camera_bind_group, &[]);
             render_pass.set_vertex_buffer(1, self.instance_buffer.slice(..));
 
-            for (i, mesh) in draw_list.meshes.iter().enumerate() {
-                let i = i as u32;
-                let tex = self.textures.get(mesh.texture).unwrap_or_else(|| {
-                    log::warn!(
-                        "texture {} not in render map, using missing texture",
-                        mesh.texture
-                    );
-                    self.textures.get(TextureId::MISSING).unwrap()
-                });
+            let mut bound_tex: Option<TextureId> = None;
+            let mut bound_mesh: Option<MeshId> = None;
 
-                let Some(mesh) = self.meshes.get(mesh.mesh) else {
-                    log::error!("mesh {} not in render map, skipping it", mesh.mesh);
+            for batch in &self.batches {
+                let Some(gpu_mesh) = self.meshes.get(batch.mesh) else {
+                    log::error!("mesh {} not in render map, skipping batch", batch.mesh);
                     continue;
                 };
-
-                render_pass.set_bind_group(1, &tex.bind_group, &[]);
-                render_pass.set_vertex_buffer(0, mesh.vertex_buffer.slice(..));
-                render_pass.set_index_buffer(mesh.index_buffer.slice(..), mesh.index_format);
-
-                render_pass.draw_indexed(0..mesh.num_indices, 0, i..i + 1);
+            
+                if bound_tex != Some(batch.texture) {
+                    let tex = self.textures.get(batch.texture).unwrap_or_else(|| {
+                        log::warn!("texture {} not in render map, using missing texture", batch.texture);
+                        self.textures.get(TextureId::MISSING).unwrap()
+                    });
+                    render_pass.set_bind_group(1, &tex.bind_group, &[]);
+                    bound_tex = Some(batch.texture);
+                }
+            
+                if bound_mesh != Some(batch.mesh) {
+                    render_pass.set_vertex_buffer(0, gpu_mesh.vertex_buffer.slice(..));
+                    render_pass.set_index_buffer(gpu_mesh.index_buffer.slice(..), gpu_mesh.index_format);
+                    bound_mesh = Some(batch.mesh);
+                }
+            
+                render_pass.draw_indexed(0..gpu_mesh.num_indices, 0, batch.instances.clone());
             }
         }
 
