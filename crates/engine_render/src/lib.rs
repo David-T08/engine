@@ -2,16 +2,19 @@ use engine_util::{Id, IdCounter, IdVec};
 use glam::Mat4;
 use wgpu::util::DeviceExt;
 
-use crate::camera::CameraUniform;
+use crate::camera::CameraResources;
 use crate::error::RenderError;
-use crate::instance::InstanceRaw;
+use crate::instance::{InstanceRaw, create_buffer};
+use crate::instance::ui::UiInstance;
 use crate::mesh::GpuMesh;
-use crate::pipeline::{PipelineConfig, create_pipeline};
+use crate::pipeline::MeshPipelines;
 use crate::samplers::{SamplerKind, Samplers};
 use crate::texture::{GpuTexture, Texture};
+use crate::ui::UiRenderer;
 use crate::vertex::Vertex;
 
 mod pipeline;
+mod ui;
 
 pub mod camera;
 pub mod error;
@@ -30,6 +33,7 @@ use instance::mesh::MeshInstance;
 pub struct DrawList {
     pub view_proj: Mat4,
     pub meshes: Vec<MeshInstance>,
+    pub ui: Vec<UiInstance>
 }
 
 impl DrawList {
@@ -37,11 +41,13 @@ impl DrawList {
         Self {
             view_proj: Mat4::IDENTITY,
             meshes: Vec::new(),
+            ui: Vec::new()
         }
     }
 
     pub fn clear(&mut self) {
         self.meshes.clear();
+        self.ui.clear();
     }
 }
 
@@ -54,13 +60,8 @@ pub struct Renderer {
 
     wireframe: bool,
 
-    render_pipeline: wgpu::RenderPipeline,
-    wireframe_pipeline: wgpu::RenderPipeline,
     texture_bind_group_layout: wgpu::BindGroupLayout,
 
-    camera_uniform: CameraUniform,
-    camera_buffer: wgpu::Buffer,
-    camera_bind_group: wgpu::BindGroup,
 
     samplers: Samplers,
 
@@ -78,6 +79,10 @@ pub struct Renderer {
     sort_scratch: Vec<(u64, u32)>,
     instance_scratch: Vec<InstanceRaw>,
     batches: Vec<batch::Batch>,
+
+    camera: CameraResources,
+    mesh_pipelines: MeshPipelines,
+    ui: UiRenderer,
 }
 
 impl Renderer {
@@ -240,123 +245,32 @@ impl Renderer {
             })
             .await?;
 
-        let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
-            label: Some("Shader"),
-            source: wgpu::ShaderSource::Wgsl(include_str!("shaders/shader.wgsl").into()),
-        });
-
-        let camera_uniform = CameraUniform::new();
-
-        let camera_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("Camera Buffer"),
-            contents: bytemuck::cast_slice(&[camera_uniform]),
-            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
-        });
-
-        let camera_bind_group_layout =
-            device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
-                entries: &[wgpu::BindGroupLayoutEntry {
-                    binding: 0,
-                    visibility: wgpu::ShaderStages::VERTEX,
-                    ty: wgpu::BindingType::Buffer {
-                        ty: wgpu::BufferBindingType::Uniform,
-                        has_dynamic_offset: false,
-                        min_binding_size: None,
-                    },
-                    count: None,
-                }],
-                label: Some("camera_bind_group_layout"),
-            });
-
-        let camera_bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
-            layout: &camera_bind_group_layout,
-            entries: &[wgpu::BindGroupEntry {
-                binding: 0,
-                resource: camera_buffer.as_entire_binding(),
-            }],
-            label: Some("camera_bind_group"),
-        });
-
-        let texture_bind_group_layout =
-            device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
-                entries: &[
-                    wgpu::BindGroupLayoutEntry {
-                        binding: 0,
-                        visibility: wgpu::ShaderStages::FRAGMENT,
-                        ty: wgpu::BindingType::Texture {
-                            multisampled: false,
-                            view_dimension: wgpu::TextureViewDimension::D2,
-                            sample_type: wgpu::TextureSampleType::Float { filterable: true },
-                        },
-                        count: None,
-                    },
-                    wgpu::BindGroupLayoutEntry {
-                        binding: 1,
-                        visibility: wgpu::ShaderStages::FRAGMENT,
-                        ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
-                        count: None,
-                    },
-                ],
-                label: Some("texture_bind_group_layout"),
-            });
-
-        let render_pipeline_layout =
-            device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
-                label: Some("Render Pipeline Layout"),
-                bind_group_layouts: &[
-                    Some(&camera_bind_group_layout),
-                    Some(&texture_bind_group_layout),
-                ],
-                immediate_size: 0,
-            });
-
         let surface_caps = surface.get_capabilities(&adapter);
-
         let surface_format = surface_caps
             .formats
             .iter()
             .find(|f| f.is_srgb())
             .copied()
             .unwrap_or(surface_caps.formats[0]);
-
+        
         let config = wgpu::SurfaceConfiguration {
             usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
             format: surface_format,
-            width: width,
-            height: height,
+            width,
+            height,
             present_mode: surface_caps.present_modes[0],
             alpha_mode: surface_caps.alpha_modes[0],
             view_formats: vec![],
             desired_maximum_frame_latency: 2,
             color_space: wgpu::SurfaceColorSpace::Auto,
         };
-
-        let buffers = [
-            Some(Vertex::BUFFER_LAYOUT),
-            Some(InstanceRaw::BUFFER_LAYOUT),
-        ];
-
-        let mut pipe_config = PipelineConfig {
-            label: "mesh pipeline",
-            layout: &render_pipeline_layout,
-            shader: &shader,
-            vs_entry: "vs_main",
-            fs_entry: "fs_main",
-            buffers: &buffers,
-            format: config.format,
-            polygon_mode: wgpu::PolygonMode::Fill,
-            cull_mode: Some(wgpu::Face::Back),
-        };
-        let render_pipeline = create_pipeline(&device, &pipe_config);
-
-        pipe_config.label = "mesh wireframe pipeline";
-        pipe_config.polygon_mode = wgpu::PolygonMode::Line;
-        pipe_config.cull_mode = None;
-        let wireframe_pipeline = create_pipeline(&device, &pipe_config);
-
-        let instance_buffer = create_instance_buffer(&device, Renderer::INITIAL_INSTANCE_CAPACITY);
+        
+        let camera = CameraResources::new(&device);
+        let texture_bind_group_layout = texture::create_texture_bind_group_layout(&device);
+        let mesh_pipelines = MeshPipelines::new(&device, config.format, &camera.layout, &texture_bind_group_layout);
+        let ui = UiRenderer::new(&device, config.format, width, height);
+        let instance_buffer = create_buffer::<InstanceRaw>(&device, Renderer::INITIAL_INSTANCE_CAPACITY, "instance buffer");
         let samplers = Samplers::new(&device);
-
         let depth_view = Texture::create_depth_view(&device, width, height);
 
         Ok(Self {
@@ -365,12 +279,7 @@ impl Renderer {
             queue,
             config,
             is_surface_configured: false,
-            render_pipeline,
-            wireframe_pipeline,
 
-            camera_uniform,
-            camera_buffer,
-            camera_bind_group,
             texture_bind_group_layout,
             samplers,
 
@@ -389,6 +298,10 @@ impl Renderer {
             sort_scratch: Vec::new(),
             instance_scratch: Vec::new(),
             batches: Vec::new(),
+
+            camera,
+            mesh_pipelines,
+            ui,
         })
     }
 
@@ -399,6 +312,7 @@ impl Renderer {
             self.surface.configure(&self.device, &self.config);
             self.is_surface_configured = true;
 
+            self.ui.resize(&self.queue, width, height);
             self.depth_view = Texture::create_depth_view(&self.device, width, height);
         }
     }
@@ -432,12 +346,7 @@ impl Renderer {
                 label: Some("Render Encoder"),
             });
 
-        self.camera_uniform.update_view_proj(draw_list.view_proj);
-        self.queue.write_buffer(
-            &self.camera_buffer,
-            0,
-            bytemuck::cast_slice(&[self.camera_uniform]),
-        );
+        self.camera.update(&self.queue, draw_list.view_proj);
 
         batch::prepare_batches(
             draw_list,
@@ -486,11 +395,11 @@ impl Renderer {
             });
 
             if self.wireframe {
-                render_pass.set_pipeline(&self.wireframe_pipeline);
+                render_pass.set_pipeline(&self.mesh_pipelines.wireframe);
             } else {
-                render_pass.set_pipeline(&self.render_pipeline);
+                render_pass.set_pipeline(&self.mesh_pipelines.fill);
             }
-            render_pass.set_bind_group(0, &self.camera_bind_group, &[]);
+            render_pass.set_bind_group(0, &self.camera.bind_group, &[]);
             render_pass.set_vertex_buffer(1, self.instance_buffer.slice(..));
 
             let mut bound_tex: Option<TextureId> = None;
@@ -521,6 +430,8 @@ impl Renderer {
             }
         }
 
+        self.ui.render(&self.device, &self.queue, &mut encoder, &view, &draw_list.ui);
+
         self.queue.submit(std::iter::once(encoder.finish()));
         self.queue.present(output);
 
@@ -530,17 +441,8 @@ impl Renderer {
     fn ensure_instance_capacity(&mut self, needed: usize) {
         if needed > self.instance_capacity {
             let new_capacity = needed.next_power_of_two();
-            self.instance_buffer = create_instance_buffer(&self.device, new_capacity);
+            self.instance_buffer = create_buffer::<InstanceRaw>(&self.device, new_capacity, "instance buffer");
             self.instance_capacity = new_capacity;
         }
     }
-}
-
-fn create_instance_buffer(device: &wgpu::Device, capacity: usize) -> wgpu::Buffer {
-    device.create_buffer(&wgpu::BufferDescriptor {
-        label: Some("Instance Buffer"),
-        size: (capacity * std::mem::size_of::<InstanceRaw>()) as u64,
-        usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
-        mapped_at_creation: false,
-    })
 }

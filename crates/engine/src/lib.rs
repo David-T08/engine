@@ -11,6 +11,7 @@ use engine_ecs::resource::Resource;
 use engine_platform::Application;
 use engine_platform::window::PlatformWindow;
 use engine_render::instance::mesh::MeshInstance;
+use engine_render::instance::ui::UiInstance;
 use engine_render::{DrawList, Renderer, TextureId};
 use engine_util::IdVec;
 use prelude::*;
@@ -234,6 +235,12 @@ impl App {
 
     fn extract(&mut self) {
         self.draw_list.clear();
+
+        self.draw_list.ui.push(UiInstance {
+            position: [50.0, 50.0],
+            size: [200.0, 100.0],
+            color: [1.0, 0.0, 0.0, 0.5],
+        });
 
         let mut cameras = self
             .world
