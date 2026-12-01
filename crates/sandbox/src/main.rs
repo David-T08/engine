@@ -175,24 +175,49 @@ fn mut_startup(world: &mut World) {
     
     let panel = world.spawn((
         Panel,
-        UiNode { position: Vec2::new(150.0, 50.0), size: Vec2::new(300.0, 200.0) },
+        UiNode {
+            position: UDim2::from_offset(150.0, 50.0),
+            size: UDim2::from_offset(300.0, 200.0),
+            ..Default::default()
+        },
         BackgroundColor(Color::rgb_u8(30, 30, 40).with_alpha(0.85)),
     ));
     world.set_parent(panel, hud);
     
     world.spawn_child(panel, (
-        UiNode { position: Vec2::new(20.0, 20.0), size: Vec2::new(150.0, 80.0) },
+        UiNode {
+            position: UDim2::from_offset(20.0, 20.0),
+            size: UDim2::from_offset(150.0, 80.0),
+            ..Default::default()
+        },
         BackgroundColor(Color::RED),
     ));
     
     world.spawn_child(panel, (
-        UiNode { position: Vec2::new(100.0, 60.0), size: Vec2::new(150.0, 80.0) },
+        UiNode {
+            position: UDim2::from_offset(100.0, 60.0),
+            size: UDim2::from_offset(150.0, 80.0),
+            ..Default::default()
+        },
         BackgroundColor(Color::BLUE.with_alpha(0.8)),
+    ));
+    
+    world.spawn_child(hud, (
+        UiNode {
+            position: UDim2::new(0.0, 0.0, 1.0, -40.0),
+            size: UDim2::new(1.0, 0.0, 0.0, 40.0),
+            ..Default::default()
+        },
+        BackgroundColor(Color::rgb_u8(20, 20, 25).with_alpha(0.9)),
     ));
     
     let overlay = world.spawn((UiRoot { order: 10 },));
     world.spawn_child(overlay, (
-        UiNode { position: Vec2::new(200.0, 120.0), size: Vec2::new(100.0, 100.0) },
+        UiNode {
+            position: UDim2::CENTER,
+            size: UDim2::from_offset(100.0, 100.0),
+            anchor_point: Vec2::splat(0.5),
+        },
         BackgroundColor(Color::hex("#ffcc00").unwrap()),
     ));
 }
@@ -224,6 +249,6 @@ fn print_time(time: Res<Time>, mut last_elapsed: Local<Duration>, window: Res<Wi
 fn move_panel(time: Res<Time>, mut panels: Query<With<&mut UiNode, &Panel>>) {
     let t = time.elapsed().as_secs_f32();
     for node in panels.iter() {
-        node.position.x = 150.0 + t.sin() * 100.0;
+        node.position.x.offset = 150.0 + t.sin() * 100.0;
     }
 }
