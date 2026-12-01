@@ -4,8 +4,8 @@ use wgpu::util::DeviceExt;
 
 use crate::camera::CameraResources;
 use crate::error::RenderError;
-use crate::instance::{InstanceRaw, create_buffer};
 use crate::instance::ui::UiInstance;
+use crate::instance::{InstanceRaw, create_buffer};
 use crate::mesh::GpuMesh;
 use crate::pipeline::MeshPipelines;
 use crate::samplers::{SamplerKind, Samplers};
@@ -33,7 +33,7 @@ use instance::mesh::MeshInstance;
 pub struct DrawList {
     pub view_proj: Mat4,
     pub meshes: Vec<MeshInstance>,
-    pub ui: Vec<UiInstance>
+    pub ui: Vec<UiInstance>,
 }
 
 impl DrawList {
@@ -41,7 +41,7 @@ impl DrawList {
         Self {
             view_proj: Mat4::IDENTITY,
             meshes: Vec::new(),
-            ui: Vec::new()
+            ui: Vec::new(),
         }
     }
 
@@ -62,7 +62,6 @@ pub struct Renderer {
 
     texture_bind_group_layout: wgpu::BindGroupLayout,
 
-
     samplers: Samplers,
 
     texture_ids: IdCounter,
@@ -75,7 +74,7 @@ pub struct Renderer {
     instance_capacity: usize,
 
     depth_view: wgpu::TextureView,
-    
+
     sort_scratch: Vec<(u64, u32)>,
     instance_scratch: Vec<InstanceRaw>,
     batches: Vec<batch::Batch>,
@@ -252,7 +251,7 @@ impl Renderer {
             .find(|f| f.is_srgb())
             .copied()
             .unwrap_or(surface_caps.formats[0]);
-        
+
         let config = wgpu::SurfaceConfiguration {
             usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
             format: surface_format,
@@ -264,12 +263,21 @@ impl Renderer {
             desired_maximum_frame_latency: 2,
             color_space: wgpu::SurfaceColorSpace::Auto,
         };
-        
+
         let camera = CameraResources::new(&device);
         let texture_bind_group_layout = texture::create_texture_bind_group_layout(&device);
-        let mesh_pipelines = MeshPipelines::new(&device, config.format, &camera.layout, &texture_bind_group_layout);
+        let mesh_pipelines = MeshPipelines::new(
+            &device,
+            config.format,
+            &camera.layout,
+            &texture_bind_group_layout,
+        );
         let ui = UiRenderer::new(&device, config.format, width, height);
-        let instance_buffer = create_buffer::<InstanceRaw>(&device, Renderer::INITIAL_INSTANCE_CAPACITY, "instance buffer");
+        let instance_buffer = create_buffer::<InstanceRaw>(
+            &device,
+            Renderer::INITIAL_INSTANCE_CAPACITY,
+            "instance buffer",
+        );
         let samplers = Samplers::new(&device);
         let depth_view = Texture::create_depth_view(&device, width, height);
 
@@ -360,8 +368,11 @@ impl Renderer {
         self.ensure_instance_capacity(self.instance_scratch.len());
 
         if !self.instance_scratch.is_empty() {
-            self.queue
-                .write_buffer(&self.instance_buffer, 0, bytemuck::cast_slice(&self.instance_scratch));
+            self.queue.write_buffer(
+                &self.instance_buffer,
+                0,
+                bytemuck::cast_slice(&self.instance_scratch),
+            );
         }
 
         {
@@ -410,27 +421,37 @@ impl Renderer {
                     log::error!("mesh {} not in render map, skipping batch", batch.mesh);
                     continue;
                 };
-            
+
                 if bound_tex != Some(batch.texture) {
                     let tex = self.textures.get(batch.texture).unwrap_or_else(|| {
-                        log::warn!("texture {} not in render map, using missing texture", batch.texture);
+                        log::warn!(
+                            "texture {} not in render map, using missing texture",
+                            batch.texture
+                        );
                         self.textures.get(TextureId::MISSING).unwrap()
                     });
                     render_pass.set_bind_group(1, &tex.bind_group, &[]);
                     bound_tex = Some(batch.texture);
                 }
-            
+
                 if bound_mesh != Some(batch.mesh) {
                     render_pass.set_vertex_buffer(0, gpu_mesh.vertex_buffer.slice(..));
-                    render_pass.set_index_buffer(gpu_mesh.index_buffer.slice(..), gpu_mesh.index_format);
+                    render_pass
+                        .set_index_buffer(gpu_mesh.index_buffer.slice(..), gpu_mesh.index_format);
                     bound_mesh = Some(batch.mesh);
                 }
-            
+
                 render_pass.draw_indexed(0..gpu_mesh.num_indices, 0, batch.instances.clone());
             }
         }
 
-        self.ui.render(&self.device, &self.queue, &mut encoder, &view, &draw_list.ui);
+        self.ui.render(
+            &self.device,
+            &self.queue,
+            &mut encoder,
+            &view,
+            &draw_list.ui,
+        );
 
         self.queue.submit(std::iter::once(encoder.finish()));
         self.queue.present(output);
@@ -441,7 +462,8 @@ impl Renderer {
     fn ensure_instance_capacity(&mut self, needed: usize) {
         if needed > self.instance_capacity {
             let new_capacity = needed.next_power_of_two();
-            self.instance_buffer = create_buffer::<InstanceRaw>(&self.device, new_capacity, "instance buffer");
+            self.instance_buffer =
+                create_buffer::<InstanceRaw>(&self.device, new_capacity, "instance buffer");
             self.instance_capacity = new_capacity;
         }
     }

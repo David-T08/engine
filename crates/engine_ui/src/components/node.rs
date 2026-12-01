@@ -13,7 +13,8 @@ pub struct UiNode {
 impl UiNode {
     pub fn resolve_rect(&self, parent: UiRect) -> UiRect {
         let size = self.size.resolve(parent.size);
-        let position = parent.position + self.position.resolve(parent.size) - self.anchor_point * size;
+        let position =
+            parent.position + self.position.resolve(parent.size) - self.anchor_point * size;
         UiRect::new(position, size)
     }
 }
@@ -26,7 +27,7 @@ pub struct ComputedUiNode {
 
 #[derive(Debug, Clone, Copy, Default)]
 pub struct UiRoot {
-    pub order: i32
+    pub order: i32,
 }
 
 impl ComputedUiNode {

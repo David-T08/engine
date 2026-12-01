@@ -48,8 +48,11 @@ impl<T: Application> ApplicationHandler for PlatformApp<T> {
             WindowEvent::Resized(size) => {
                 self.app.resize(size.width, size.height);
             }
-            
-            WindowEvent::ScaleFactorChanged { scale_factor, inner_size_writer: _ } => {
+
+            WindowEvent::ScaleFactorChanged {
+                scale_factor,
+                inner_size_writer: _,
+            } => {
                 self.app.scale_factor_changed(scale_factor as f32);
             }
 
@@ -76,7 +79,10 @@ impl<T: Application> ApplicationHandler for PlatformApp<T> {
             }
 
             WindowEvent::CursorMoved { position, .. } => {
-                self.input.set_cursor_position(Some(glam::Vec2::new(position.x as f32, position.y as f32)));
+                self.input.set_cursor_position(Some(glam::Vec2::new(
+                    position.x as f32,
+                    position.y as f32,
+                )));
             }
             WindowEvent::CursorLeft { .. } => {
                 self.input.set_cursor_position(None);
@@ -105,7 +111,8 @@ impl<T: Application> ApplicationHandler for PlatformApp<T> {
 
     fn device_event(&mut self, _: &ActiveEventLoop, _: DeviceId, event: DeviceEvent) {
         if let DeviceEvent::MouseMotion { delta } = event {
-            self.input.add_mouse_delta(Vec2::new(delta.0 as f32, delta.1 as f32));
+            self.input
+                .add_mouse_delta(Vec2::new(delta.0 as f32, delta.1 as f32));
         }
     }
 }

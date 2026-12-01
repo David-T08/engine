@@ -15,7 +15,11 @@ fn world_with_window(scale: f32) -> World {
 }
 
 fn node(x: f32, y: f32, w: f32, h: f32) -> (UiNode, ComputedUiNode) {
-    ui(UDim2::from_offset(x, y), UDim2::from_offset(w, h), Vec2::ZERO)
+    ui(
+        UDim2::from_offset(x, y),
+        UDim2::from_offset(w, h),
+        Vec2::ZERO,
+    )
 }
 
 fn ui(position: UDim2, size: UDim2, anchor_point: Vec2) -> (UiNode, ComputedUiNode) {
@@ -61,7 +65,10 @@ fn root_child_is_positioned_from_screen_origin() {
 
     compute_ui_layout(&mut world);
 
-    assert_eq!(rect(&world, panel), UiRect::new(Vec2::new(50.0, 40.0), Vec2::new(300.0, 200.0)));
+    assert_eq!(
+        rect(&world, panel),
+        UiRect::new(Vec2::new(50.0, 40.0), Vec2::new(300.0, 200.0))
+    );
 }
 
 #[test]
@@ -163,7 +170,10 @@ fn scale_factor_multiplies_rects() {
 
     compute_ui_layout(&mut world);
 
-    assert_eq!(rect(&world, panel), UiRect::new(Vec2::new(20.0, 40.0), Vec2::new(200.0, 100.0)));
+    assert_eq!(
+        rect(&world, panel),
+        UiRect::new(Vec2::new(20.0, 40.0), Vec2::new(200.0, 100.0))
+    );
 }
 
 #[test]
@@ -267,7 +277,10 @@ fn full_scale_fills_the_window() {
 
     compute_ui_layout(&mut world);
 
-    assert_eq!(rect(&world, background), UiRect::new(Vec2::ZERO, Vec2::new(800.0, 600.0)));
+    assert_eq!(
+        rect(&world, background),
+        UiRect::new(Vec2::ZERO, Vec2::new(800.0, 600.0))
+    );
 }
 
 #[test]
@@ -276,23 +289,40 @@ fn scale_and_offset_combine() {
     let r = root(&mut world, 0);
     let bar = world.spawn_child(
         r,
-        ui(UDim2::new(0.0, 10.0, 1.0, -50.0), UDim2::new(1.0, -20.0, 0.0, 40.0), Vec2::ZERO),
+        ui(
+            UDim2::new(0.0, 10.0, 1.0, -50.0),
+            UDim2::new(1.0, -20.0, 0.0, 40.0),
+            Vec2::ZERO,
+        ),
     );
 
     compute_ui_layout(&mut world);
 
-    assert_eq!(rect(&world, bar), UiRect::new(Vec2::new(10.0, 550.0), Vec2::new(780.0, 40.0)));
+    assert_eq!(
+        rect(&world, bar),
+        UiRect::new(Vec2::new(10.0, 550.0), Vec2::new(780.0, 40.0))
+    );
 }
 
 #[test]
 fn anchor_center_centers_on_position() {
     let mut world = world_with_window(1.0);
     let r = root(&mut world, 0);
-    let dialog = world.spawn_child(r, ui(UDim2::CENTER, UDim2::from_offset(200.0, 100.0), Vec2::splat(0.5)));
+    let dialog = world.spawn_child(
+        r,
+        ui(
+            UDim2::CENTER,
+            UDim2::from_offset(200.0, 100.0),
+            Vec2::splat(0.5),
+        ),
+    );
 
     compute_ui_layout(&mut world);
 
-    assert_eq!(rect(&world, dialog), UiRect::new(Vec2::new(300.0, 250.0), Vec2::new(200.0, 100.0)));
+    assert_eq!(
+        rect(&world, dialog),
+        UiRect::new(Vec2::new(300.0, 250.0), Vec2::new(200.0, 100.0))
+    );
 }
 
 #[test]
@@ -301,7 +331,11 @@ fn anchor_bottom_right_hugs_the_corner() {
     let r = root(&mut world, 0);
     let corner = world.spawn_child(
         r,
-        ui(UDim2::new(1.0, -10.0, 1.0, -10.0), UDim2::from_offset(100.0, 50.0), Vec2::ONE),
+        ui(
+            UDim2::new(1.0, -10.0, 1.0, -10.0),
+            UDim2::from_offset(100.0, 50.0),
+            Vec2::ONE,
+        ),
     );
 
     compute_ui_layout(&mut world);
@@ -314,25 +348,55 @@ fn anchor_bottom_right_hugs_the_corner() {
 fn anchor_does_not_affect_children_origin() {
     let mut world = world_with_window(1.0);
     let r = root(&mut world, 0);
-    let dialog = world.spawn_child(r, ui(UDim2::CENTER, UDim2::from_offset(200.0, 100.0), Vec2::splat(0.5)));
+    let dialog = world.spawn_child(
+        r,
+        ui(
+            UDim2::CENTER,
+            UDim2::from_offset(200.0, 100.0),
+            Vec2::splat(0.5),
+        ),
+    );
     let child = world.spawn_child(dialog, node(10.0, 10.0, 20.0, 20.0));
 
     compute_ui_layout(&mut world);
 
-    assert_eq!(rect(&world, child).position, rect(&world, dialog).position + Vec2::splat(10.0));
+    assert_eq!(
+        rect(&world, child).position,
+        rect(&world, dialog).position + Vec2::splat(10.0)
+    );
 }
 
 #[test]
 fn child_scale_uses_parent_resolved_size() {
     let mut world = world_with_window(1.0);
     let r = root(&mut world, 0);
-    let panel = world.spawn_child(r, ui(UDim2::from_offset(100.0, 100.0), UDim2::from_scale(0.5, 0.5), Vec2::ZERO));
-    let half = world.spawn_child(panel, ui(UDim2::from_scale(0.5, 0.5), UDim2::from_scale(0.5, 0.5), Vec2::ZERO));
+    let panel = world.spawn_child(
+        r,
+        ui(
+            UDim2::from_offset(100.0, 100.0),
+            UDim2::from_scale(0.5, 0.5),
+            Vec2::ZERO,
+        ),
+    );
+    let half = world.spawn_child(
+        panel,
+        ui(
+            UDim2::from_scale(0.5, 0.5),
+            UDim2::from_scale(0.5, 0.5),
+            Vec2::ZERO,
+        ),
+    );
 
     compute_ui_layout(&mut world);
 
-    assert_eq!(rect(&world, panel), UiRect::new(Vec2::new(100.0, 100.0), Vec2::new(400.0, 300.0)));
-    assert_eq!(rect(&world, half), UiRect::new(Vec2::new(300.0, 250.0), Vec2::new(200.0, 150.0)));
+    assert_eq!(
+        rect(&world, panel),
+        UiRect::new(Vec2::new(100.0, 100.0), Vec2::new(400.0, 300.0))
+    );
+    assert_eq!(
+        rect(&world, half),
+        UiRect::new(Vec2::new(300.0, 250.0), Vec2::new(200.0, 150.0))
+    );
 }
 
 #[test]
@@ -354,11 +418,21 @@ fn window_resize_reflows_scaled_nodes() {
 fn scale_factor_applies_to_scaled_nodes() {
     let mut world = world_with_window(2.0);
     let r = root(&mut world, 0);
-    let dialog = world.spawn_child(r, ui(UDim2::CENTER, UDim2::from_offset(200.0, 100.0), Vec2::splat(0.5)));
+    let dialog = world.spawn_child(
+        r,
+        ui(
+            UDim2::CENTER,
+            UDim2::from_offset(200.0, 100.0),
+            Vec2::splat(0.5),
+        ),
+    );
 
     compute_ui_layout(&mut world);
 
-    assert_eq!(rect(&world, dialog), UiRect::new(Vec2::new(600.0, 500.0), Vec2::new(400.0, 200.0)));
+    assert_eq!(
+        rect(&world, dialog),
+        UiRect::new(Vec2::new(600.0, 500.0), Vec2::new(400.0, 200.0))
+    );
 }
 
 mod resolve {
@@ -379,13 +453,20 @@ mod resolve {
 
     #[test]
     fn default_node_is_zero_at_parent_origin() {
-        assert_eq!(UiNode::default().resolve_rect(parent()), UiRect::new(Vec2::new(100.0, 50.0), Vec2::ZERO));
+        assert_eq!(
+            UiNode::default().resolve_rect(parent()),
+            UiRect::new(Vec2::new(100.0, 50.0), Vec2::ZERO)
+        );
     }
 
     #[test]
     fn offset_only() {
         assert_eq!(
-            resolve(UDim2::from_offset(10.0, 20.0), UDim2::from_offset(30.0, 40.0), Vec2::ZERO),
+            resolve(
+                UDim2::from_offset(10.0, 20.0),
+                UDim2::from_offset(30.0, 40.0),
+                Vec2::ZERO
+            ),
             UiRect::new(Vec2::new(110.0, 70.0), Vec2::new(30.0, 40.0))
         );
     }
@@ -393,7 +474,11 @@ mod resolve {
     #[test]
     fn scale_only() {
         assert_eq!(
-            resolve(UDim2::from_scale(0.5, 0.5), UDim2::from_scale(0.25, 1.0), Vec2::ZERO),
+            resolve(
+                UDim2::from_scale(0.5, 0.5),
+                UDim2::from_scale(0.25, 1.0),
+                Vec2::ZERO
+            ),
             UiRect::new(Vec2::new(300.0, 150.0), Vec2::new(100.0, 200.0))
         );
     }
@@ -407,7 +492,11 @@ mod resolve {
     #[test]
     fn negative_offset_inset() {
         assert_eq!(
-            resolve(UDim2::from_offset(10.0, 10.0), UDim2::FULL - UDim2::from_offset(20.0, 20.0), Vec2::ZERO),
+            resolve(
+                UDim2::from_offset(10.0, 10.0),
+                UDim2::FULL - UDim2::from_offset(20.0, 20.0),
+                Vec2::ZERO
+            ),
             UiRect::new(Vec2::new(110.0, 60.0), Vec2::new(380.0, 180.0))
         );
     }
@@ -438,7 +527,10 @@ mod rect {
     fn intersect_overlapping() {
         let a = UiRect::new(Vec2::ZERO, Vec2::new(10.0, 10.0));
         let b = UiRect::new(Vec2::new(5.0, 5.0), Vec2::new(10.0, 10.0));
-        assert_eq!(a.intersect(&b), UiRect::new(Vec2::new(5.0, 5.0), Vec2::new(5.0, 5.0)));
+        assert_eq!(
+            a.intersect(&b),
+            UiRect::new(Vec2::new(5.0, 5.0), Vec2::new(5.0, 5.0))
+        );
     }
 
     #[test]
@@ -452,6 +544,9 @@ mod rect {
     fn center_and_offset() {
         let r = UiRect::new(Vec2::new(10.0, 10.0), Vec2::new(20.0, 40.0));
         assert_eq!(r.center(), Vec2::new(20.0, 30.0));
-        assert_eq!(r.offset(Vec2::new(5.0, -5.0)).position, Vec2::new(15.0, 5.0));
+        assert_eq!(
+            r.offset(Vec2::new(5.0, -5.0)).position,
+            Vec2::new(15.0, 5.0)
+        );
     }
 }

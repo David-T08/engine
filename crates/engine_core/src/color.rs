@@ -172,6 +172,9 @@ mod tests {
     fn lerp_and_shades() {
         assert_eq!(Color::BLACK.lerp(Color::WHITE, 0.5), Color::GRAY);
         assert_eq!(Color::RED.darken(1.0), Color::BLACK);
-        assert_eq!(Color::RED.with_alpha(0.3).lighten(1.0), Color::WHITE.with_alpha(0.3));
+        assert_eq!(
+            Color::RED.with_alpha(0.3).lighten(1.0),
+            Color::WHITE.with_alpha(0.3)
+        );
     }
 }

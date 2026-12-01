@@ -11,10 +11,10 @@ impl Window {
         Window {
             size: Vec2::ZERO,
             title: "".into(),
-            scale_factor: 0.0
+            scale_factor: 0.0,
         }
     }
-    
+
     pub fn size(&self) -> Vec2 {
         self.size
     }

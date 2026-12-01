@@ -130,17 +130,17 @@ impl Input {
     pub fn released(&self, key: KeyCode) -> bool {
         !self.held(key) && self.previous[key as usize]
     }
-    
+
     #[inline]
     pub fn mouse_held(&self, button: MouseButton) -> bool {
         self.mouse_current[button as usize]
     }
- 
+
     #[inline]
     pub fn mouse_pressed(&self, button: MouseButton) -> bool {
         self.mouse_held(button) && !self.mouse_previous[button as usize]
     }
- 
+
     #[inline]
     pub fn mouse_released(&self, button: MouseButton) -> bool {
         !self.mouse_held(button) && self.mouse_previous[button as usize]
@@ -154,7 +154,7 @@ impl Input {
     pub fn mouse_delta(&self) -> Vec2 {
         self.mouse_delta
     }
-    
+
     #[doc(hidden)]
     pub fn add_mouse_delta(&mut self, delta: Vec2) {
         self.mouse_delta += delta;
@@ -187,12 +187,12 @@ impl Input {
     pub fn mouse_down(&mut self, button: MouseButton) {
         self.mouse_current[button as usize] = true
     }
- 
+
     #[doc(hidden)]
     pub fn mouse_up(&mut self, button: MouseButton) {
         self.mouse_current[button as usize] = false
     }
- 
+
     #[doc(hidden)]
     pub fn set_cursor_position(&mut self, position: Option<Vec2>) {
         self.cursor = position
@@ -202,40 +202,40 @@ impl Input {
 #[cfg(test)]
 mod tests {
     use super::*;
- 
+
     #[test]
     fn mouse_press_hold_release_cycle() {
         let mut input = Input::new();
- 
+
         input.mouse_down(MouseButton::Left);
         assert!(input.mouse_pressed(MouseButton::Left));
         assert!(input.mouse_held(MouseButton::Left));
- 
+
         input.next_frame();
         assert!(!input.mouse_pressed(MouseButton::Left));
         assert!(input.mouse_held(MouseButton::Left));
- 
+
         input.mouse_up(MouseButton::Left);
         assert!(input.mouse_released(MouseButton::Left));
- 
+
         input.next_frame();
         assert!(!input.mouse_released(MouseButton::Left));
         assert!(!input.mouse_held(MouseButton::Right));
     }
- 
+
     #[test]
     fn cursor_starts_unknown_and_survives_next_frame() {
         let mut input = Input::new();
         assert_eq!(input.cursor_position(), None);
- 
+
         input.set_cursor_position(Some(Vec2::new(10.0, 20.0)));
         input.next_frame();
         assert_eq!(input.cursor_position(), Some(Vec2::new(10.0, 20.0)));
- 
+
         input.set_cursor_position(None);
         assert_eq!(input.cursor_position(), None);
     }
- 
+
     #[test]
     fn clear_releases_mouse_buttons() {
         let mut input = Input::new();

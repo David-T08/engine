@@ -1,5 +1,5 @@
-pub mod style;
 pub mod components;
+pub mod style;
 pub mod udim;
 
 pub mod prelude {
@@ -9,8 +9,8 @@ pub mod prelude {
 }
 
 mod install;
-mod systems;
 mod layout;
+mod systems;
 
 #[cfg(test)]
 mod tests;

@@ -1,4 +1,4 @@
-use crate::{Vertex, InstanceRaw};
+use crate::{InstanceRaw, Vertex};
 
 pub(crate) struct MeshPipelines {
     pub fill: wgpu::RenderPipeline,
@@ -23,7 +23,10 @@ impl MeshPipelines {
             immediate_size: 0,
         });
 
-        let buffers = [Some(Vertex::BUFFER_LAYOUT), Some(InstanceRaw::BUFFER_LAYOUT)];
+        let buffers = [
+            Some(Vertex::BUFFER_LAYOUT),
+            Some(InstanceRaw::BUFFER_LAYOUT),
+        ];
 
         let mut config = PipelineConfig {
             label: "mesh pipeline",
@@ -97,13 +100,17 @@ pub(crate) fn create_pipeline(
             unclipped_depth: false,
             conservative: false,
         },
-        depth_stencil: if config.depth { Some(wgpu::DepthStencilState {
-            format: crate::texture::DEPTH_FORMAT,
-            depth_write_enabled: Some(true),
-            depth_compare: Some(wgpu::CompareFunction::Less),
-            stencil: wgpu::StencilState::default(),
-            bias: wgpu::DepthBiasState::default(),
-        }) } else { None },
+        depth_stencil: if config.depth {
+            Some(wgpu::DepthStencilState {
+                format: crate::texture::DEPTH_FORMAT,
+                depth_write_enabled: Some(true),
+                depth_compare: Some(wgpu::CompareFunction::Less),
+                stencil: wgpu::StencilState::default(),
+                bias: wgpu::DepthBiasState::default(),
+            })
+        } else {
+            None
+        },
         multisample: wgpu::MultisampleState {
             count: 1,
             mask: !0,

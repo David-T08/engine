@@ -1,10 +1,9 @@
 use bytemuck::{Pod, Zeroable};
 use wgpu::util::DeviceExt;
 
-use crate::pipeline::{PipelineConfig, create_pipeline};
-use crate::instance::ui::UiInstance;
 use crate::instance::create_buffer;
-
+use crate::instance::ui::UiInstance;
+use crate::pipeline::{PipelineConfig, create_pipeline};
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Pod, Zeroable)]
@@ -24,7 +23,12 @@ pub(crate) struct UiRenderer {
 impl UiRenderer {
     const INITIAL_CAPACITY: usize = 256;
 
-    pub fn new(device: &wgpu::Device, format: wgpu::TextureFormat, width: u32, height: u32) -> Self {
+    pub fn new(
+        device: &wgpu::Device,
+        format: wgpu::TextureFormat,
+        width: u32,
+        height: u32,
+    ) -> Self {
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("ui shader"),
             source: wgpu::ShaderSource::Wgsl(include_str!("shaders/ui.wgsl").into()),
@@ -94,7 +98,11 @@ impl UiRenderer {
             pipeline,
             screen_buffer,
             screen_bind_group,
-            instance_buffer: create_buffer::<UiInstance>(device, Self::INITIAL_CAPACITY, "ui instance buffer"),
+            instance_buffer: create_buffer::<UiInstance>(
+                device,
+                Self::INITIAL_CAPACITY,
+                "ui instance buffer",
+            ),
             instance_capacity: Self::INITIAL_CAPACITY,
         }
     }
@@ -121,7 +129,8 @@ impl UiRenderer {
 
         if rects.len() > self.instance_capacity {
             self.instance_capacity = rects.len().next_power_of_two();
-            self.instance_buffer = create_buffer::<UiInstance>(device, self.instance_capacity, "ui instance buffer");
+            self.instance_buffer =
+                create_buffer::<UiInstance>(device, self.instance_capacity, "ui instance buffer");
         }
         queue.write_buffer(&self.instance_buffer, 0, bytemuck::cast_slice(rects));
 

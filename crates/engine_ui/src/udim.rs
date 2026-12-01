@@ -146,12 +146,18 @@ mod tests {
         assert_eq!(UDim2::FULL.resolve(parent), parent);
         assert_eq!(UDim2::ZERO.resolve(parent), Vec2::ZERO);
         assert_eq!(UDim2::CENTER.resolve(parent), Vec2::new(400.0, 300.0));
-        assert_eq!(UDim2::new(0.5, -10.0, 0.0, 20.0).resolve(parent), Vec2::new(390.0, 20.0));
+        assert_eq!(
+            UDim2::new(0.5, -10.0, 0.0, 20.0).resolve(parent),
+            Vec2::new(390.0, 20.0)
+        );
     }
 
     #[test]
     fn constructors_match_roblox() {
-        assert_eq!(UDim2::from_scale(0.25, 0.75), UDim2::new(0.25, 0.0, 0.75, 0.0));
+        assert_eq!(
+            UDim2::from_scale(0.25, 0.75),
+            UDim2::new(0.25, 0.0, 0.75, 0.0)
+        );
         assert_eq!(UDim2::from_offset(5.0, 6.0), UDim2::new(0.0, 5.0, 0.0, 6.0));
         assert_eq!(UDim2::from_offset(5.0, 6.0).offset(), Vec2::new(5.0, 6.0));
         assert_eq!(UDim2::from_scale(0.25, 0.75).scale(), Vec2::new(0.25, 0.75));

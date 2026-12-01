@@ -2,8 +2,8 @@ use std::ops::Range;
 
 use engine_util::Id;
 
-use crate::ids::*;
 use crate::DrawList;
+use crate::ids::*;
 use crate::instance::InstanceRaw;
 
 pub(crate) struct Batch {
@@ -28,7 +28,10 @@ pub(crate) fn prepare_batches(
     batches.clear();
 
     order.extend(
-        draw_list.meshes.iter().enumerate()
+        draw_list
+            .meshes
+            .iter()
+            .enumerate()
             .map(|(i, m)| (sort_key(m.texture, m.mesh), i as u32)),
     );
     order.sort_unstable_by_key(|&(key, _)| key);

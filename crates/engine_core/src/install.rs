@@ -13,7 +13,7 @@ pub fn install(world: &mut World, scheduler: &mut Scheduler) {
     use crate::systems;
 
     world.register_required::<Transform, GlobalTransform>();
-    
+
     scheduler.add_system(ScheduleId::PostUpdate, apply_required_components);
 
     world.insert_resource(Time::new());

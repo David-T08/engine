@@ -23,7 +23,11 @@ impl InstanceRaw {
     };
 }
 
-pub(crate) fn create_buffer<T>(device: &wgpu::Device, capacity: usize, label: &str) -> wgpu::Buffer {
+pub(crate) fn create_buffer<T>(
+    device: &wgpu::Device,
+    capacity: usize,
+    label: &str,
+) -> wgpu::Buffer {
     device.create_buffer(&wgpu::BufferDescriptor {
         label: Some(label),
         size: (capacity * std::mem::size_of::<T>()) as u64,

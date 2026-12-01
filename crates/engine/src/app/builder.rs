@@ -11,7 +11,6 @@ use engine_util::IdVec;
 use crate::gpu_assets::GpuAssets;
 use crate::prelude::*;
 
-
 static START: OnceLock<Instant> = OnceLock::new();
 
 pub struct AppBuilder {
@@ -25,10 +24,10 @@ impl AppBuilder {
         Self {
             title: "Engine".into(),
             scheduler: Scheduler::new(),
-            world: World::new()
+            world: World::new(),
         }
     }
-    
+
     pub fn title(mut self, title: impl Into<String>) -> Self {
         self.title = title.into();
         self
@@ -91,7 +90,7 @@ impl AppBuilder {
             textures: IdVec::new(),
             models: IdVec::new(),
             scheduler: self.scheduler,
-            gpu_assets: GpuAssets::default()
+            gpu_assets: GpuAssets::default(),
         };
 
         init_logging();

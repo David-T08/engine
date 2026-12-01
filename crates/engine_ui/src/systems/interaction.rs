@@ -1,6 +1,5 @@
 use engine_ecs::prelude::*;
+
 use crate::prelude::*;
 
-pub fn pick(world: &mut World) {
-    
-}
+pub fn pick(world: &mut World) {}

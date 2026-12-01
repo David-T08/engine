@@ -8,7 +8,7 @@ pub(crate) fn compute_ui_layout(world: &mut World) {
     let (screen, scale) = {
         let window = world.resource::<Window>();
         let scale = window.scale_factor();
-        
+
         (UiRect::new(Vec2::ZERO, window.size() / scale), scale)
     };
 
@@ -26,7 +26,13 @@ pub(crate) fn compute_ui_layout(world: &mut World) {
     }
 }
 
-fn walk_children(world: &World, parent: Entity, parent_rect: UiRect, scale: f32, stack_index: &mut u32) {
+fn walk_children(
+    world: &World,
+    parent: Entity,
+    parent_rect: UiRect,
+    scale: f32,
+    stack_index: &mut u32,
+) {
     let children = match world.get::<&Children>(parent) {
         Some(children) => children.to_vec(),
         None => return,

@@ -1,10 +1,10 @@
 use engine_core::prelude::*;
-use engine_ui::prelude::*;
 use engine_ecs::prelude::*;
 use engine_render::DrawList;
 use engine_render::ids::TextureId;
 use engine_render::instance::mesh::MeshInstance;
 use engine_render::instance::ui::UiInstance;
+use engine_ui::prelude::*;
 
 use crate::gpu_assets::GpuAssets;
 
@@ -42,14 +42,19 @@ fn extract_meshes(world: &World, gpu: &GpuAssets, draw_list: &mut DrawList) {
         };
 
         let model = transform.to_matrix();
-        let override_texture = material_override.and_then(|o| gpu.textures.get(&o.texture).copied());
+        let override_texture =
+            material_override.and_then(|o| gpu.textures.get(&o.texture).copied());
 
         for &(mesh, image) in &loaded.parts {
             let texture = override_texture
                 .or_else(|| image.and_then(|h| gpu.textures.get(&h).copied()))
                 .unwrap_or(TextureId::MISSING);
 
-            draw_list.meshes.push(MeshInstance { mesh, texture, model });
+            draw_list.meshes.push(MeshInstance {
+                mesh,
+                texture,
+                model,
+            });
         }
     }
 }
@@ -73,5 +78,7 @@ fn extract_ui(world: &World, draw_list: &mut DrawList) {
         .collect();
 
     nodes.sort_unstable_by_key(|&(index, _)| index);
-    draw_list.ui.extend(nodes.into_iter().map(|(_, instance)| instance));
+    draw_list
+        .ui
+        .extend(nodes.into_iter().map(|(_, instance)| instance));
 }

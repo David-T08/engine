@@ -5,7 +5,7 @@ use bytemuck::{Pod, Zeroable};
 pub struct UiInstance {
     pub position: [f32; 2],
     pub size: [f32; 2],
-    pub color: [f32; 4]
+    pub color: [f32; 4],
 }
 
 impl UiInstance {

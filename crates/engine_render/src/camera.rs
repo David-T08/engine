@@ -41,7 +41,12 @@ impl CameraResources {
             }],
         });
 
-        Self { uniform, buffer, layout, bind_group }
+        Self {
+            uniform,
+            buffer,
+            layout,
+            bind_group,
+        }
     }
 
     pub fn update(&mut self, queue: &wgpu::Queue, view_proj: Mat4) {

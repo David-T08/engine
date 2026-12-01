@@ -11,7 +11,7 @@ struct CameraController {
     speed: f32,
     sensitivity: f32,
     last_mouse_pos: Vec2,
-    
+
     yaw: f32,
     pitch: f32,
 }
@@ -24,7 +24,7 @@ impl CameraController {
             pitch: 0.0,
 
             sensitivity,
-            last_mouse_pos: Vec2::ZERO
+            last_mouse_pos: Vec2::ZERO,
         }
     }
 }
@@ -41,10 +41,7 @@ fn main() {
         .run();
 }
 
-fn print_mouse(
-    input: Res<Input>,
-    mut panels: Query<With<&mut UiNode, &MovePanel>>
-) {
+fn print_mouse(input: Res<Input>, mut panels: Query<With<&mut UiNode, &MovePanel>>) {
     if let Some(p) = input.cursor_position() {
         for panel in panels.iter() {
             panel.position = UDim2::from_offset(p.x, p.y)
@@ -59,9 +56,9 @@ fn handle_camera_input(
     mut cameras: Query<With<(&mut Transform, &mut CameraController), &MainCamera>>,
 ) {
     let Some(mouse_pos) = input.cursor_position() else {
-        return
+        return;
     };
-    
+
     if input.mouse_held(MouseButton::Right) {
         cursor.locked = true;
     } else {
@@ -73,11 +70,12 @@ fn handle_camera_input(
     for (transform, controller) in cameras.iter() {
         if cursor.locked {
             const DEGREES_PER_COUNT: f32 = 0.022;
-            
-            let look = input.mouse_delta() * (controller.sensitivity * DEGREES_PER_COUNT).to_radians();
+
+            let look =
+                input.mouse_delta() * (controller.sensitivity * DEGREES_PER_COUNT).to_radians();
             controller.yaw -= look.x;
             controller.pitch -= look.y;
-            
+
             controller.pitch = controller.pitch.clamp(-1.5, 1.5);
         }
 
@@ -134,14 +132,6 @@ fn mut_startup(world: &mut World) {
 
     let homer_scale = 2.5;
     let homer_center = Vec3::new(0.499, 0.576, 0.492);
-    // world.spawn((
-    //     Transform {
-    //         position: -homer_center * homer_scale,
-    //         rotation: Quat::IDENTITY,
-    //         scale: Vec3::splat(homer_scale),
-    //     },
-    //     ModelRef(homer),
-    // ));
 
     let spot_rotation = Quat::from_rotation_y(PI);
     let spot_center = Vec3::new(0.0, 0.108, 0.190);
@@ -194,7 +184,7 @@ fn mut_startup(world: &mut World) {
     assert!(world.contains(cow));
 
     let hud = world.spawn((UiRoot { order: 0 },));
-    
+
     let panel = world.spawn((
         Panel,
         UiNode {
@@ -205,44 +195,56 @@ fn mut_startup(world: &mut World) {
         BackgroundColor(Color::rgb_u8(30, 30, 40).with_alpha(0.85)),
     ));
     world.set_parent(panel, hud);
-    
-    world.spawn_child(panel, (
-        UiNode {
-            position: UDim2::from_offset(20.0, 20.0),
-            size: UDim2::from_offset(150.0, 80.0),
-            ..Default::default()
-        },
-        BackgroundColor(Color::RED),
-    ));
-    
-    world.spawn_child(panel, (
-        UiNode {
-            position: UDim2::from_offset(100.0, 60.0),
-            size: UDim2::from_offset(150.0, 80.0),
-            ..Default::default()
-        },
-        BackgroundColor(Color::BLUE.with_alpha(0.8)),
-    ));
-    
-    world.spawn_child(hud, (
-        UiNode {
-            position: UDim2::new(0.0, 0.0, 1.0, -40.0),
-            size: UDim2::new(1.0, 0.0, 0.0, 40.0),
-            ..Default::default()
-        },
-        BackgroundColor(Color::rgb_u8(20, 20, 25).with_alpha(0.9)),
-    ));
-    
+
+    world.spawn_child(
+        panel,
+        (
+            UiNode {
+                position: UDim2::from_offset(20.0, 20.0),
+                size: UDim2::from_offset(150.0, 80.0),
+                ..Default::default()
+            },
+            BackgroundColor(Color::RED),
+        ),
+    );
+
+    world.spawn_child(
+        panel,
+        (
+            UiNode {
+                position: UDim2::from_offset(100.0, 60.0),
+                size: UDim2::from_offset(150.0, 80.0),
+                ..Default::default()
+            },
+            BackgroundColor(Color::BLUE.with_alpha(0.8)),
+        ),
+    );
+
+    world.spawn_child(
+        hud,
+        (
+            UiNode {
+                position: UDim2::new(0.0, 0.0, 1.0, -40.0),
+                size: UDim2::new(1.0, 0.0, 0.0, 40.0),
+                ..Default::default()
+            },
+            BackgroundColor(Color::rgb_u8(20, 20, 25).with_alpha(0.9)),
+        ),
+    );
+
     let overlay = world.spawn((UiRoot { order: 10 },));
-    world.spawn_child(overlay, (
-        UiNode {
-            position: UDim2::CENTER,
-            size: UDim2::from_offset(100.0, 100.0),
-            anchor_point: Vec2::splat(0.5),
-        },
-        MovePanel,
-        BackgroundColor(Color::hex("#ffcc00").unwrap()),
-    ));
+    world.spawn_child(
+        overlay,
+        (
+            UiNode {
+                position: UDim2::CENTER,
+                size: UDim2::from_offset(100.0, 100.0),
+                anchor_point: Vec2::splat(0.5),
+            },
+            MovePanel,
+            BackgroundColor(Color::hex("#ffcc00").unwrap()),
+        ),
+    );
 }
 
 fn spin_spinnables(mut objects: Query<With<&mut Transform, &Spinnable>>, time: Res<Time>) {

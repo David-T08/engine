@@ -3,7 +3,7 @@ pub enum Interaction {
     #[default]
     None,
     Hovered,
-    Pressed
+    Pressed,
 }
 
 pub struct Button;
