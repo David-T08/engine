@@ -35,10 +35,7 @@ fn walk_children(world: &World, parent: Entity, parent_rect: UiRect, scale: f32,
     for child in children {
         let Some(rect) = world
             .get::<&UiNode>(child)
-            .map(|node| UiRect::new(
-                parent_rect.position + node.position, 
-                node.size
-            ))
+            .map(|node| node.resolve_rect(parent_rect))
         else {
             continue;
         };

@@ -1,11 +1,21 @@
 use glam::Vec2;
 
 use crate::components::UiRect;
+use crate::udim::UDim2;
 
 #[derive(Debug, Clone, Copy, Default)]
 pub struct UiNode {
-    pub position: Vec2,
-    pub size: Vec2,
+    pub position: UDim2,
+    pub size: UDim2,
+    pub anchor_point: Vec2,
+}
+
+impl UiNode {
+    pub fn resolve_rect(&self, parent: UiRect) -> UiRect {
+        let size = self.size.resolve(parent.size);
+        let position = parent.position + self.position.resolve(parent.size) - self.anchor_point * size;
+        UiRect::new(position, size)
+    }
 }
 
 #[derive(Debug, Clone, Copy, Default)]
