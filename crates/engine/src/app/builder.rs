@@ -86,6 +86,7 @@ impl AppBuilder {
             window: None,
             renderer: None,
             draw_list: DrawList::new(),
+            last_cursor_options: CursorOptions::default(),
 
             textures: IdVec::new(),
             models: IdVec::new(),

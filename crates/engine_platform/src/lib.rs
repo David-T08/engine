@@ -1,6 +1,7 @@
 use engine_core::prelude::Input;
+use glam::Vec2;
 use winit::application::ApplicationHandler;
-use winit::event::{ElementState, WindowEvent};
+use winit::event::{DeviceEvent, DeviceId, ElementState, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, EventLoop};
 use winit::window::{Window, WindowId};
 
@@ -99,6 +100,12 @@ impl<T: Application> ApplicationHandler for PlatformApp<T> {
             }
 
             _ => {}
+        }
+    }
+
+    fn device_event(&mut self, _: &ActiveEventLoop, _: DeviceId, event: DeviceEvent) {
+        if let DeviceEvent::MouseMotion { delta } = event {
+            self.input.add_mouse_delta(Vec2::new(delta.0 as f32, delta.1 as f32));
         }
     }
 }

@@ -21,6 +21,7 @@ pub fn install(world: &mut World, scheduler: &mut Scheduler) {
     world.insert_resource(FixedTime::default());
     world.insert_resource(Input::new());
     world.insert_resource(AssetServer::new(Filter::Linear));
+    world.insert_resource(CursorOptions::default());
 
     scheduler.add_system(ScheduleId::First, systems::update_time);
     scheduler.add_system(ScheduleId::First, systems::process_asset_server_pending);

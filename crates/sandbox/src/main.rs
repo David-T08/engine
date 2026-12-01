@@ -5,21 +5,26 @@ use engine::prelude::*;
 
 pub struct Spinnable;
 pub struct Panel;
+pub struct MovePanel;
 
 struct CameraController {
     speed: f32,
-    turn_speed: f32,
+    sensitivity: f32,
+    last_mouse_pos: Vec2,
+    
     yaw: f32,
     pitch: f32,
 }
 
 impl CameraController {
-    fn new(speed: f32, turn_speed: f32) -> Self {
+    fn new(speed: f32, sensitivity: f32) -> Self {
         Self {
             speed,
-            turn_speed,
             yaw: 0.0,
             pitch: 0.0,
+
+            sensitivity,
+            last_mouse_pos: Vec2::ZERO
         }
     }
 }
@@ -30,33 +35,51 @@ fn main() {
         .startup(mut_startup)
         .update(handle_camera_input)
         .update(spin_spinnables)
+        .update(print_mouse)
         // .fixed_update(print_time)
         .update(move_panel)
         .run();
 }
 
+fn print_mouse(
+    input: Res<Input>,
+    mut panels: Query<With<&mut UiNode, &MovePanel>>
+) {
+    if let Some(p) = input.cursor_position() {
+        for panel in panels.iter() {
+            panel.position = UDim2::from_offset(p.x, p.y)
+        }
+    }
+}
+
 fn handle_camera_input(
     input: Res<Input>,
     time: Res<Time>,
+    mut cursor: ResMut<CursorOptions>,
     mut cameras: Query<With<(&mut Transform, &mut CameraController), &MainCamera>>,
 ) {
+    let Some(mouse_pos) = input.cursor_position() else {
+        return
+    };
+    
+    if input.mouse_held(MouseButton::Right) {
+        cursor.locked = true;
+    } else {
+        cursor.locked = false
+    }
+
     let delta = time.delta();
 
     for (transform, controller) in cameras.iter() {
-        let turn = controller.turn_speed * delta;
-        if input.held(KeyCode::Left) {
-            controller.yaw += turn;
+        if cursor.locked {
+            const DEGREES_PER_COUNT: f32 = 0.022;
+            
+            let look = input.mouse_delta() * (controller.sensitivity * DEGREES_PER_COUNT).to_radians();
+            controller.yaw -= look.x;
+            controller.pitch -= look.y;
+            
+            controller.pitch = controller.pitch.clamp(-1.5, 1.5);
         }
-        if input.held(KeyCode::Right) {
-            controller.yaw -= turn;
-        }
-        if input.held(KeyCode::Up) {
-            controller.pitch += turn;
-        }
-        if input.held(KeyCode::Down) {
-            controller.pitch -= turn;
-        }
-        controller.pitch = controller.pitch.clamp(-1.5, 1.5);
 
         transform.rotation =
             Quat::from_rotation_y(controller.yaw) * Quat::from_rotation_x(controller.pitch);
@@ -79,6 +102,7 @@ fn handle_camera_input(
         }
 
         transform.position += movement.normalize_or_zero() * controller.speed * delta;
+        controller.last_mouse_pos = mouse_pos;
     }
 }
 
@@ -96,7 +120,7 @@ fn mut_startup(world: &mut World) {
         MainCamera,
         Camera::default(),
         Transform::IDENTITY,
-        CameraController::new(3.5, 1.5),
+        CameraController::new(3.5, 2.75),
     ));
 
     world.spawn((
@@ -216,6 +240,7 @@ fn mut_startup(world: &mut World) {
             size: UDim2::from_offset(100.0, 100.0),
             anchor_point: Vec2::splat(0.5),
         },
+        MovePanel,
         BackgroundColor(Color::hex("#ffcc00").unwrap()),
     ));
 }

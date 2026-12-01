@@ -91,6 +91,7 @@ pub struct Input {
     current: KeyArray,
     previous: KeyArray,
 
+    mouse_delta: Vec2,
     mouse_current: MouseArray,
     mouse_previous: MouseArray,
     cursor: Option<Vec2>,
@@ -108,6 +109,7 @@ impl Input {
             current: [false; KeyCode::COUNT],
             previous: [false; KeyCode::COUNT],
 
+            mouse_delta: Vec2::ZERO,
             mouse_current: [false; MouseButton::COUNT],
             mouse_previous: [false; MouseButton::COUNT],
             cursor: None,
@@ -149,6 +151,15 @@ impl Input {
         self.cursor
     }
 
+    pub fn mouse_delta(&self) -> Vec2 {
+        self.mouse_delta
+    }
+    
+    #[doc(hidden)]
+    pub fn add_mouse_delta(&mut self, delta: Vec2) {
+        self.mouse_delta += delta;
+    }
+
     #[doc(hidden)]
     pub fn clear(&mut self) {
         self.current = [false; KeyCode::COUNT];
@@ -167,7 +178,9 @@ impl Input {
 
     #[doc(hidden)]
     pub fn next_frame(&mut self) {
-        self.previous = self.current
+        self.previous = self.current;
+        self.mouse_previous = self.mouse_current;
+        self.mouse_delta = Vec2::ZERO;
     }
 
     #[doc(hidden)]

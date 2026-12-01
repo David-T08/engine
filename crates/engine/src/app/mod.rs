@@ -19,6 +19,7 @@ pub struct App {
     window: Option<PlatformWindow>,
     renderer: Option<Renderer>,
     draw_list: DrawList,
+    last_cursor_options: CursorOptions,
 
     models: IdVec<Handle<Model>, LoadedModel>,
     textures: IdVec<Handle<Image>, TextureId>,
@@ -59,7 +60,7 @@ impl App {
 
     pub(crate) fn tick(&mut self, input: &Input) {
         *self.world.resource_mut::<Input>() = *input;
-
+        
         let Some(renderer) = self.renderer.as_mut() else {
             return;
         };
@@ -87,6 +88,14 @@ impl App {
             Err(e) => {
                 log::error!("{e}");
                 exit(1)
+            }
+        }
+
+        let cursor_options = *self.world.resource::<CursorOptions>();
+        if cursor_options != self.last_cursor_options {
+            if let Some(window) = self.window.as_ref() {
+                window.set_cursor_locked(cursor_options.locked);
+                self.last_cursor_options = cursor_options;
             }
         }
     }

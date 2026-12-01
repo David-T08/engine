@@ -3,7 +3,7 @@ use std::sync::Arc;
 use winit::raw_window_handle::{
     DisplayHandle, HandleError, HasDisplayHandle, HasWindowHandle, WindowHandle,
 };
-use winit::window::Window;
+use winit::window::{CursorGrabMode, Window};
 
 #[derive(Clone)]
 pub struct PlatformWindow {
@@ -32,6 +32,19 @@ impl PlatformWindow {
 
     pub(crate) fn request_redraw(&self) {
         self.window.request_redraw();
+    }
+
+    pub fn set_cursor_locked(&self, locked: bool) {
+        if locked {
+            let _ = self
+                .window
+                .set_cursor_grab(CursorGrabMode::Locked)
+                .or_else(|_| self.window.set_cursor_grab(CursorGrabMode::Confined));
+            self.window.set_cursor_visible(false);
+        } else {
+            let _ = self.window.set_cursor_grab(CursorGrabMode::None);
+            self.window.set_cursor_visible(true);
+        }
     }
 }
 
