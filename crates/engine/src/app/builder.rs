@@ -72,9 +72,7 @@ impl AppBuilder {
     }
 
     pub fn add_message<M: Message>(mut self) -> Self {
-        self.world.insert_resource(Messages::<M>::default());
-        self.scheduler
-            .add_system(First, engine_ecs::message::update_messages::<M>);
+        engine_core::register_message::<M>(&mut self.world, &mut self.scheduler);
         self
     }
 

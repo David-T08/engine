@@ -10,7 +10,7 @@ pub mod prelude {
     pub use crate::scheduler::ScheduleId;
 }
 
-mod install;
 mod systems;
 
-pub use install::install;
+pub mod install;
+pub use install::{install, register_message};

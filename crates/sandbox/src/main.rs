@@ -7,6 +7,8 @@ pub struct Spinnable;
 pub struct Panel;
 pub struct MovePanel;
 
+pub struct ButtonColor(Color);
+
 struct CameraController {
     speed: f32,
     sensitivity: f32,
@@ -36,9 +38,20 @@ fn main() {
         .update(handle_camera_input)
         .update(spin_spinnables)
         .update(print_mouse)
+        .update(color_buttons)
+        .update(on_click)
         // .fixed_update(print_time)
         .update(move_panel)
         .run();
+}
+
+fn on_click(
+    mut clicks: MessageReader<ButtonClicked>,
+    buttons: Query<&ButtonColor>,
+) {
+    for ButtonClicked(entity) in clicks.read() {
+        log::info!("clicked {entity:?}");
+    }
 }
 
 fn print_mouse(input: Res<Input>, mut panels: Query<With<&mut UiNode, &MovePanel>>) {
@@ -46,6 +59,16 @@ fn print_mouse(input: Res<Input>, mut panels: Query<With<&mut UiNode, &MovePanel
         for panel in panels.iter() {
             panel.position = UDim2::from_offset(p.x, p.y)
         }
+    }
+}
+
+fn color_buttons(mut buttons: Query<With<(&Interaction, &ButtonColor, &mut BackgroundColor), &Button>>) {
+    for (interaction, base, background) in buttons.iter() {
+        background.0 = match interaction {
+            Interaction::Pressed => base.0.darken(0.35),
+            Interaction::Hovered => base.0.darken(0.15),
+            Interaction::None => base.0,
+        };
     }
 }
 
@@ -205,9 +228,11 @@ fn mut_startup(world: &mut World) {
                 ..Default::default()
             },
             BackgroundColor(Color::RED),
+            ButtonColor(Color::RED),
+            Button,
         ),
     );
-
+    
     world.spawn_child(
         panel,
         (
@@ -217,6 +242,8 @@ fn mut_startup(world: &mut World) {
                 ..Default::default()
             },
             BackgroundColor(Color::BLUE.with_alpha(0.8)),
+            ButtonColor(Color::BLUE.with_alpha(0.8)),
+            Button,
         ),
     );
 
@@ -241,7 +268,7 @@ fn mut_startup(world: &mut World) {
                 size: UDim2::from_offset(100.0, 100.0),
                 anchor_point: Vec2::splat(0.5),
             },
-            MovePanel,
+            // MovePanel,
             BackgroundColor(Color::hex("#ffcc00").unwrap()),
         ),
     );

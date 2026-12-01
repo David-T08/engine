@@ -7,6 +7,13 @@ fn apply_required_components(world: &mut World) {
     world.apply_required();
 }
 
+pub fn register_message<M: Message>(world: &mut World, scheduler: &mut Scheduler) {
+    world.insert_resource(Messages::<M>::default());
+    scheduler.add_system(ScheduleId::First, engine_ecs::message::update_messages::<M>);
+
+    log::debug!("added message: {:?}", std::any::type_name::<M>())
+}
+
 pub fn install(world: &mut World, scheduler: &mut Scheduler) {
     use engine_assets::{AssetServer, Filter};
 

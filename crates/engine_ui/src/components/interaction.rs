@@ -1,4 +1,6 @@
-#[derive(Default)]
+use engine_ecs::prelude::Entity;
+
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub enum Interaction {
     #[default]
     None,
@@ -7,3 +9,5 @@ pub enum Interaction {
 }
 
 pub struct Button;
+
+pub struct ButtonClicked(pub Entity);
