@@ -120,7 +120,7 @@ impl AssetServer {
     pub fn process_pending(&mut self) {
         let images = &mut self.images;
 
-        self.models.process_pending(|path: &Path, settings: &()| {
+        self.models.process_pending(|path: &Path, _settings: &()| {
             let raw = crate::mesh::load_obj(path)?;
             Ok(resolve_model(raw, images, self.default_filter))
         });

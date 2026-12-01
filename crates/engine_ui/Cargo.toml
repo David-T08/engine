@@ -1,0 +1,9 @@
+[package]
+name = "engine_ui"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+engine_ecs.workspace = true
+engine_core.workspace = true
+glam.workspace = true

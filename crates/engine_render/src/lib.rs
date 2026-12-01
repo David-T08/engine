@@ -355,7 +355,7 @@ impl Renderer {
             &mut self.batches,
         );
 
-        log::debug!("drawcalls went from: {} to {}", draw_list.meshes.len(), self.batches.len());
+        // log::debug!("drawcalls went from: {} to {}", draw_list.meshes.len(), self.batches.len());
 
         self.ensure_instance_capacity(self.instance_scratch.len());
 

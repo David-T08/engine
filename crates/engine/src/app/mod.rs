@@ -1,0 +1,102 @@
+mod events;
+pub mod builder;
+
+use std::process::exit;
+
+use engine_core::scheduler::Scheduler;
+use engine_platform::window::PlatformWindow;
+use engine_render::{DrawList, Renderer, TextureId};
+use engine_util::IdVec;
+
+use crate::extract::extract;
+use crate::prelude::*;
+use crate::gpu_assets::{GpuAssets, LoadedModel, build_gpu_assets};
+
+pub use builder::AppBuilder;
+
+pub struct App {
+    title: String,
+    window: Option<PlatformWindow>,
+    renderer: Option<Renderer>,
+    draw_list: DrawList,
+
+    models: IdVec<Handle<Model>, LoadedModel>,
+    textures: IdVec<Handle<Image>, TextureId>,
+    scheduler: Scheduler,
+    world: World,
+
+    gpu_assets: GpuAssets
+}
+
+impl App {
+    pub fn builder() -> AppBuilder {
+        AppBuilder::new()
+    }
+}
+
+impl App {
+    pub(crate) fn setup(&mut self, window: PlatformWindow) {
+        window.set_title(&self.title);
+
+        let (width, height) = window.size();
+        let renderer = match Renderer::new(window.clone(), width, height) {
+            Ok(r) => r,
+            Err(err) => {
+                log::error!("failed to create renderer: {err}");
+                return;
+            }
+        };
+
+        self.renderer = Some(renderer);
+        self.window = Some(window);
+
+        engine_core::install(&mut self.world, &mut self.scheduler);
+        engine_ui::install(&mut self.world, &mut self.scheduler);
+
+        self.scheduler.run(ScheduleId::First, &mut self.world);
+        self.scheduler.run(ScheduleId::Startup, &mut self.world);
+    }
+
+    pub(crate) fn tick(&mut self, input: &Input) {
+        *self.world.resource_mut::<Input>() = *input;
+
+        let Some(renderer) = self.renderer.as_mut() else {
+            return;
+        };
+
+        self.scheduler.run(ScheduleId::First, &mut self.world);
+        build_gpu_assets(&self.world, renderer, &mut self.gpu_assets);
+
+        self.scheduler.run(ScheduleId::PreUpdate, &mut self.world);
+
+        let delta = self.world.resource::<Time>().delta();
+        let steps = self.world.resource_mut::<FixedTime>().accumulate(delta);
+
+        for _ in 0..steps {
+            self.scheduler.run(ScheduleId::FixedUpdate, &mut self.world)
+        }
+
+        self.scheduler.run(ScheduleId::Update, &mut self.world);
+        self.scheduler.run(ScheduleId::PostUpdate, &mut self.world);
+        self.scheduler.run(ScheduleId::Last, &mut self.world);
+
+        extract(&self.world, &self.gpu_assets, &mut self.draw_list);
+
+        match renderer.render(&self.draw_list) {
+            Ok(_) => {}
+            Err(e) => {
+                log::error!("{e}");
+                exit(1)
+            }
+        }
+    }
+
+    pub(crate) fn resize(&mut self, width: u32, height: u32) {
+        let mut window = self.world.resource_mut::<Window>();
+        window.set_size(Vec2::new(width as f32, height as f32));
+        
+        if let Some(r) = self.renderer.as_mut() {
+            r.resize(width, height);
+        }
+    }
+}

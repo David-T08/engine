@@ -13,6 +13,7 @@ pub trait Application {
     fn init(&mut self, window: PlatformWindow);
     fn resize(&mut self, width: u32, height: u32);
     fn frame(&mut self, input: &Input);
+    fn scale_factor_changed(&mut self, new: f32);
 }
 
 struct PlatformApp<T: Application> {
@@ -45,6 +46,10 @@ impl<T: Application> ApplicationHandler for PlatformApp<T> {
 
             WindowEvent::Resized(size) => {
                 self.app.resize(size.width, size.height);
+            }
+            
+            WindowEvent::ScaleFactorChanged { scale_factor, inner_size_writer: _ } => {
+                self.app.scale_factor_changed(scale_factor as f32);
             }
 
             WindowEvent::Focused(false) => self.input.clear(),

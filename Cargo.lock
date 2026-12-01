@@ -509,6 +509,7 @@ dependencies = [
  "engine_ecs",
  "engine_platform",
  "engine_render",
+ "engine_ui",
  "engine_util",
  "env_logger",
  "glam",
@@ -570,6 +571,15 @@ dependencies = [
  "pollster",
  "thiserror 2.0.21",
  "wgpu",
+]
+
+[[package]]
+name = "engine_ui"
+version = "0.1.0"
+dependencies = [
+ "engine_core",
+ "engine_ecs",
+ "glam",
 ]
 
 [[package]]

@@ -4,6 +4,7 @@ use std::time::Duration;
 use engine::prelude::*;
 
 pub struct Spinnable;
+pub struct Panel;
 
 struct CameraController {
     speed: f32,
@@ -30,6 +31,7 @@ fn main() {
         .update(handle_camera_input)
         .update(spin_spinnables)
         // .fixed_update(print_time)
+        .update(move_panel)
         // .init_resource(CameraController::new(3.5))
         // .init_resource(Camera::new(Vec3::new(0.0, 0.0, 5.0), Vec3::ZERO))
         .run();
@@ -148,7 +150,7 @@ fn mut_startup(world: &mut World) {
         if x == 0 {
             world.insert(entity, (Spinnable,));
 
-            let hom = world.spawn_child(
+            let _hom = world.spawn_child(
                 entity,
                 (
                     Transform {
@@ -168,6 +170,31 @@ fn mut_startup(world: &mut World) {
     }
 
     assert!(world.contains(cow));
+
+    let hud = world.spawn((UiRoot { order: 0 },));
+    
+    let panel = world.spawn((
+        Panel,
+        UiNode { position: Vec2::new(150.0, 50.0), size: Vec2::new(300.0, 200.0) },
+        BackgroundColor(Color::rgb_u8(30, 30, 40).with_alpha(0.85)),
+    ));
+    world.set_parent(panel, hud);
+    
+    world.spawn_child(panel, (
+        UiNode { position: Vec2::new(20.0, 20.0), size: Vec2::new(150.0, 80.0) },
+        BackgroundColor(Color::RED),
+    ));
+    
+    world.spawn_child(panel, (
+        UiNode { position: Vec2::new(100.0, 60.0), size: Vec2::new(150.0, 80.0) },
+        BackgroundColor(Color::BLUE.with_alpha(0.8)),
+    ));
+    
+    let overlay = world.spawn((UiRoot { order: 10 },));
+    world.spawn_child(overlay, (
+        UiNode { position: Vec2::new(200.0, 120.0), size: Vec2::new(100.0, 100.0) },
+        BackgroundColor(Color::hex("#ffcc00").unwrap()),
+    ));
 }
 
 fn spin_spinnables(mut objects: Query<With<&mut Transform, &Spinnable>>, time: Res<Time>) {
@@ -181,13 +208,22 @@ fn spin_spinnables(mut objects: Query<With<&mut Transform, &Spinnable>>, time: R
     }
 }
 
-fn print_time(time: Res<Time>, mut last_elapsed: Local<Duration>) {
+fn print_time(time: Res<Time>, mut last_elapsed: Local<Duration>, window: Res<Window>) {
     let frame = time.frame();
     let delta_now = time.delta();
     let elapsed = time.elapsed();
     log::info!(
-        "frame: {frame}, delta: {delta_now}, change: {}",
-        (elapsed - *last_elapsed).as_millis()
+        "frame: {frame}, delta: {delta_now}, change: {}\nsize: {}, scale: {}",
+        (elapsed - *last_elapsed).as_millis(),
+        window.size(),
+        window.scale_factor()
     );
     *last_elapsed = elapsed;
+}
+
+fn move_panel(time: Res<Time>, mut panels: Query<With<&mut UiNode, &Panel>>) {
+    let t = time.elapsed().as_secs_f32();
+    for node in panels.iter() {
+        node.position.x = 150.0 + t.sin() * 100.0;
+    }
 }

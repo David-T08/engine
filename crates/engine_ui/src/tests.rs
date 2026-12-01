@@ -1,0 +1,291 @@
+use engine_core::prelude::*;
+use engine_ecs::prelude::*;
+use glam::Vec2;
+
+use crate::layout::compute_ui_layout;
+use crate::prelude::*;
+
+fn world_with_window(scale: f32) -> World {
+    let mut world = World::new();
+    let mut window = Window::new();
+    window.set_size(Vec2::new(800.0 * scale, 600.0 * scale));
+    window.set_scale_factor(scale);
+    world.insert_resource(window);
+    world
+}
+
+fn node(x: f32, y: f32, w: f32, h: f32) -> (UiNode, ComputedUiNode) {
+    (
+        UiNode {
+            position: Vec2::new(x, y),
+            size: Vec2::new(w, h),
+        },
+        ComputedUiNode::default(),
+    )
+}
+
+fn root(world: &mut World, order: i32) -> Entity {
+    world.spawn((UiRoot { order },))
+}
+
+fn rect(world: &World, entity: Entity) -> UiRect {
+    world.get::<&ComputedUiNode>(entity).unwrap().rect()
+}
+
+fn index(world: &World, entity: Entity) -> u32 {
+    world.get::<&ComputedUiNode>(entity).unwrap().stack_index()
+}
+
+#[test]
+fn empty_world_does_not_panic() {
+    let mut world = world_with_window(1.0);
+    compute_ui_layout(&mut world);
+}
+
+#[test]
+fn root_child_is_positioned_from_screen_origin() {
+    let mut world = world_with_window(1.0);
+    let r = root(&mut world, 0);
+    let panel = world.spawn_child(r, node(50.0, 40.0, 300.0, 200.0));
+
+    compute_ui_layout(&mut world);
+
+    assert_eq!(rect(&world, panel), UiRect::new(Vec2::new(50.0, 40.0), Vec2::new(300.0, 200.0)));
+}
+
+#[test]
+fn nested_positions_accumulate() {
+    let mut world = world_with_window(1.0);
+    let r = root(&mut world, 0);
+    let a = world.spawn_child(r, node(100.0, 100.0, 400.0, 400.0));
+    let b = world.spawn_child(a, node(10.0, 20.0, 200.0, 200.0));
+    let c = world.spawn_child(b, node(5.0, 5.0, 50.0, 50.0));
+
+    compute_ui_layout(&mut world);
+
+    assert_eq!(rect(&world, b).position, Vec2::new(110.0, 120.0));
+    assert_eq!(rect(&world, c).position, Vec2::new(115.0, 125.0));
+}
+
+#[test]
+fn size_does_not_depend_on_parent() {
+    let mut world = world_with_window(1.0);
+    let r = root(&mut world, 0);
+    let small = world.spawn_child(r, node(0.0, 0.0, 10.0, 10.0));
+    let big_child = world.spawn_child(small, node(0.0, 0.0, 500.0, 300.0));
+
+    compute_ui_layout(&mut world);
+
+    assert_eq!(rect(&world, big_child).size, Vec2::new(500.0, 300.0));
+}
+
+#[test]
+fn stack_index_is_parent_then_children_in_order() {
+    let mut world = world_with_window(1.0);
+    let r = root(&mut world, 0);
+    let a = world.spawn_child(r, node(0.0, 0.0, 10.0, 10.0));
+    let a1 = world.spawn_child(a, node(0.0, 0.0, 10.0, 10.0));
+    let a2 = world.spawn_child(a, node(0.0, 0.0, 10.0, 10.0));
+    let b = world.spawn_child(r, node(0.0, 0.0, 10.0, 10.0));
+
+    compute_ui_layout(&mut world);
+
+    assert_eq!(index(&world, a), 0);
+    assert_eq!(index(&world, a1), 1);
+    assert_eq!(index(&world, a2), 2);
+    assert_eq!(index(&world, b), 3);
+}
+
+#[test]
+fn higher_order_root_draws_on_top() {
+    let mut world = world_with_window(1.0);
+
+    let overlay = root(&mut world, 10);
+    let menu = world.spawn_child(overlay, node(0.0, 0.0, 10.0, 10.0));
+
+    let hud = root(&mut world, 0);
+    let health = world.spawn_child(hud, node(0.0, 0.0, 10.0, 10.0));
+    let ammo = world.spawn_child(hud, node(0.0, 0.0, 10.0, 10.0));
+
+    compute_ui_layout(&mut world);
+
+    assert_eq!(index(&world, health), 0);
+    assert_eq!(index(&world, ammo), 1);
+    assert_eq!(index(&world, menu), 2);
+}
+
+#[test]
+fn equal_order_roots_are_stable_between_frames() {
+    let mut world = world_with_window(1.0);
+    let mut nodes = Vec::new();
+    for _ in 0..5 {
+        let r = root(&mut world, 0);
+        nodes.push(world.spawn_child(r, node(0.0, 0.0, 10.0, 10.0)));
+    }
+
+    compute_ui_layout(&mut world);
+    let first: Vec<u32> = nodes.iter().map(|&n| index(&world, n)).collect();
+
+    compute_ui_layout(&mut world);
+    let second: Vec<u32> = nodes.iter().map(|&n| index(&world, n)).collect();
+
+    assert_eq!(first, second);
+}
+
+#[test]
+fn stack_index_restarts_each_frame() {
+    let mut world = world_with_window(1.0);
+    let r = root(&mut world, 0);
+    let a = world.spawn_child(r, node(0.0, 0.0, 10.0, 10.0));
+
+    compute_ui_layout(&mut world);
+    compute_ui_layout(&mut world);
+
+    assert_eq!(index(&world, a), 0);
+}
+
+#[test]
+fn scale_factor_multiplies_rects() {
+    let mut world = world_with_window(2.0);
+    let r = root(&mut world, 0);
+    let panel = world.spawn_child(r, node(10.0, 20.0, 100.0, 50.0));
+
+    compute_ui_layout(&mut world);
+
+    assert_eq!(rect(&world, panel), UiRect::new(Vec2::new(20.0, 40.0), Vec2::new(200.0, 100.0)));
+}
+
+#[test]
+fn fractional_scale_is_rounded_to_whole_pixels() {
+    let mut world = world_with_window(1.5);
+    let r = root(&mut world, 0);
+    let panel = world.spawn_child(r, node(1.0, 1.0, 3.0, 3.0));
+
+    compute_ui_layout(&mut world);
+
+    let computed = rect(&world, panel);
+    assert_eq!(computed.position, computed.position.round());
+    assert_eq!(computed.size, computed.size.round());
+}
+
+#[test]
+fn rounding_keeps_neighbours_touching() {
+    let mut world = world_with_window(1.5);
+    let r = root(&mut world, 0);
+    let left = world.spawn_child(r, node(0.0, 0.0, 1.0, 10.0));
+    let right = world.spawn_child(r, node(1.0, 0.0, 1.0, 10.0));
+
+    compute_ui_layout(&mut world);
+
+    assert_eq!(rect(&world, left).max().x, rect(&world, right).min().x);
+}
+
+#[test]
+fn moving_parent_moves_children_next_layout() {
+    let mut world = world_with_window(1.0);
+    let r = root(&mut world, 0);
+    let panel = world.spawn_child(r, node(0.0, 0.0, 300.0, 200.0));
+    let child = world.spawn_child(panel, node(10.0, 10.0, 50.0, 50.0));
+
+    compute_ui_layout(&mut world);
+    world.get_mut::<UiNode>(panel).unwrap().position = Vec2::new(100.0, 0.0);
+    compute_ui_layout(&mut world);
+
+    assert_eq!(rect(&world, child).position, Vec2::new(110.0, 10.0));
+}
+
+#[test]
+fn node_outside_any_root_is_not_laid_out() {
+    let mut world = world_with_window(1.0);
+    let orphan = world.spawn(node(50.0, 50.0, 10.0, 10.0));
+
+    compute_ui_layout(&mut world);
+
+    assert_eq!(rect(&world, orphan), UiRect::ZERO);
+}
+
+#[test]
+fn non_ui_entity_cuts_off_its_subtree() {
+    let mut world = world_with_window(1.0);
+    let r = root(&mut world, 0);
+    let plain = world.spawn_child(r, (Transform::IDENTITY,));
+    let hidden = world.spawn_child(plain, node(50.0, 50.0, 10.0, 10.0));
+
+    compute_ui_layout(&mut world);
+
+    assert_eq!(rect(&world, hidden), UiRect::ZERO);
+}
+
+#[test]
+fn missing_computed_node_still_lays_out_children() {
+    let mut world = world_with_window(1.0);
+    let r = root(&mut world, 0);
+    let parent = world.spawn_child(
+        r,
+        (UiNode {
+            position: Vec2::new(30.0, 30.0),
+            size: Vec2::new(100.0, 100.0),
+        },),
+    );
+    let child = world.spawn_child(parent, node(5.0, 5.0, 10.0, 10.0));
+
+    compute_ui_layout(&mut world);
+
+    assert_eq!(rect(&world, child).position, Vec2::new(35.0, 35.0));
+}
+
+#[test]
+fn despawned_subtree_is_skipped() {
+    let mut world = world_with_window(1.0);
+    let r = root(&mut world, 0);
+    let a = world.spawn_child(r, node(0.0, 0.0, 10.0, 10.0));
+    let b = world.spawn_child(r, node(0.0, 0.0, 10.0, 10.0));
+
+    world.despawn(a);
+    compute_ui_layout(&mut world);
+
+    assert_eq!(index(&world, b), 0);
+}
+
+mod rect {
+    use super::*;
+
+    #[test]
+    fn contains_includes_min_excludes_max() {
+        let r = UiRect::new(Vec2::new(10.0, 10.0), Vec2::new(20.0, 20.0));
+        assert!(r.contains(Vec2::new(10.0, 10.0)));
+        assert!(r.contains(Vec2::new(29.9, 29.9)));
+        assert!(!r.contains(Vec2::new(30.0, 15.0)));
+        assert!(!r.contains(Vec2::new(15.0, 30.0)));
+        assert!(!r.contains(Vec2::new(9.9, 15.0)));
+    }
+
+    #[test]
+    fn min_max_round_trip() {
+        let r = UiRect::from_min_max(Vec2::new(5.0, 6.0), Vec2::new(15.0, 26.0));
+        assert_eq!(r.position, Vec2::new(5.0, 6.0));
+        assert_eq!(r.size, Vec2::new(10.0, 20.0));
+        assert_eq!(r.max(), Vec2::new(15.0, 26.0));
+    }
+
+    #[test]
+    fn intersect_overlapping() {
+        let a = UiRect::new(Vec2::ZERO, Vec2::new(10.0, 10.0));
+        let b = UiRect::new(Vec2::new(5.0, 5.0), Vec2::new(10.0, 10.0));
+        assert_eq!(a.intersect(&b), UiRect::new(Vec2::new(5.0, 5.0), Vec2::new(5.0, 5.0)));
+    }
+
+    #[test]
+    fn intersect_disjoint_is_empty() {
+        let a = UiRect::new(Vec2::ZERO, Vec2::new(10.0, 10.0));
+        let b = UiRect::new(Vec2::new(20.0, 20.0), Vec2::new(10.0, 10.0));
+        assert!(a.intersect(&b).is_empty());
+    }
+
+    #[test]
+    fn center_and_offset() {
+        let r = UiRect::new(Vec2::new(10.0, 10.0), Vec2::new(20.0, 40.0));
+        assert_eq!(r.center(), Vec2::new(20.0, 30.0));
+        assert_eq!(r.offset(Vec2::new(5.0, -5.0)).position, Vec2::new(15.0, 5.0));
+    }
+}
