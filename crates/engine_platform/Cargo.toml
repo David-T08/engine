@@ -7,4 +7,6 @@ edition = "2024"
 log = "0.4.34"
 winit = "0.30.13"
 
+glam.workspace = true
+
 engine_core = { version = "0.1.0", path = "../engine_core" }

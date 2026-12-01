@@ -9,6 +9,7 @@ pub fn install(world: &mut World, scheduler: &mut Scheduler) {
     // use crate::systems;
 
     world.register_required::<UiNode, ComputedUiNode>();
+    world.register_required::<Button, Interaction>();
 
     scheduler.add_system(PostUpdate, compute_ui_layout);
     

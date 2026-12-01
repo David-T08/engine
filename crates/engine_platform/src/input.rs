@@ -1,4 +1,4 @@
-use engine_core::prelude::KeyCode;
+use engine_core::prelude::{KeyCode, MouseButton};
 use winit::keyboard::{KeyCode as WK, PhysicalKey};
 
 pub fn translate_key(key: PhysicalKey) -> Option<KeyCode> {
@@ -82,4 +82,15 @@ pub fn translate_key(key: PhysicalKey) -> Option<KeyCode> {
 
         _ => return None,
     })
+}
+
+pub fn translate_mouse_button(button: winit::event::MouseButton) -> Option<MouseButton> {
+    match button {
+        winit::event::MouseButton::Left => Some(MouseButton::Left),
+        winit::event::MouseButton::Right => Some(MouseButton::Right),
+        winit::event::MouseButton::Middle => Some(MouseButton::Middle),
+        winit::event::MouseButton::Back => Some(MouseButton::Back),
+        winit::event::MouseButton::Forward => Some(MouseButton::Forward),
+        winit::event::MouseButton::Other(_) => None,
+    }
 }

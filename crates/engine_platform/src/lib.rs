@@ -1,6 +1,6 @@
 use engine_core::prelude::Input;
 use winit::application::ApplicationHandler;
-use winit::event::WindowEvent;
+use winit::event::{ElementState, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, EventLoop};
 use winit::window::{Window, WindowId};
 
@@ -70,6 +70,21 @@ impl<T: Application> ApplicationHandler for PlatformApp<T> {
                         self.input.key_down(key);
                     } else {
                         self.input.key_up(key);
+                    }
+                }
+            }
+
+            WindowEvent::CursorMoved { position, .. } => {
+                self.input.set_cursor_position(Some(glam::Vec2::new(position.x as f32, position.y as f32)));
+            }
+            WindowEvent::CursorLeft { .. } => {
+                self.input.set_cursor_position(None);
+            }
+            WindowEvent::MouseInput { state, button, .. } => {
+                if let Some(button) = input::translate_mouse_button(button) {
+                    match state {
+                        ElementState::Pressed => self.input.mouse_down(button),
+                        ElementState::Released => self.input.mouse_up(button),
                     }
                 }
             }

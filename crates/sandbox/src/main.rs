@@ -32,8 +32,6 @@ fn main() {
         .update(spin_spinnables)
         // .fixed_update(print_time)
         .update(move_panel)
-        // .init_resource(CameraController::new(3.5))
-        // .init_resource(Camera::new(Vec3::new(0.0, 0.0, 5.0), Vec3::ZERO))
         .run();
 }
 
