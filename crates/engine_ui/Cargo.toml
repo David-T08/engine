@@ -3,10 +3,10 @@ name = "engine_ui"
 version = "0.1.0"
 edition = "2024"
 
+license.workspace = true
+
 [dependencies]
 engine_ecs.workspace = true
 engine_core.workspace = true
 engine_text.workspace = true
 glam.workspace = true
-
-license.workspace = true

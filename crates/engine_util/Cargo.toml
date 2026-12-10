@@ -3,6 +3,6 @@ name = "engine_util"
 version = "0.1.0"
 edition = "2024"
 
-[dependencies]
-
 license.workspace = true
+
+[dependencies]

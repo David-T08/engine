@@ -3,6 +3,8 @@ name = "engine_assets"
 version = "0.1.0"
 edition = "2024"
 
+license.workspace = true
+
 [dependencies]
 tobj = "4.0.5"
 thiserror.workspace = true
@@ -11,5 +13,3 @@ image = { version = "0.25.10", default-features = false, features = ["png", "jpe
 
 engine_util.workspace = true
 glam.workspace = true
-
-license.workspace = true

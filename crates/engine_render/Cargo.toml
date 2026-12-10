@@ -3,6 +3,8 @@ name = "engine_render"
 version = "0.1.0"
 edition = "2024"
 
+license.workspace = true
+
 [dependencies]
 anyhow = "1.0.104"
 image = { version = "0.25.10", default-features = false, features = ["png", "jpeg"] }
@@ -15,5 +17,3 @@ bytemuck.workspace = true
 glam.workspace = true
 engine_assets.workspace = true
 engine_util.workspace = true
-
-license.workspace = true

@@ -3,9 +3,9 @@ name = "sandbox"
 version = "0.1.0"
 edition = "2024"
 
+license.workspace = true
+
 [dependencies]
 engine = { version = "0.1.0", path = "../engine" }
 engine_ecs.workspace = true
 log.workspace = true
-
-license.workspace = true

@@ -3,11 +3,11 @@ name = "engine_platform"
 version = "0.1.0"
 edition = "2024"
 
+license.workspace = true
+
 [dependencies]
 log = "0.4.34"
 winit = "0.30.13"
 
 engine_core.workspace = true
 glam.workspace = true
-
-license.workspace = true
