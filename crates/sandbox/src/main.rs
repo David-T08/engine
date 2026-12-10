@@ -1,5 +1,4 @@
 use std::f32::consts::PI;
-use std::time::Duration;
 
 use engine::prelude::*;
 
@@ -10,7 +9,6 @@ pub struct MovePanel;
 pub struct ButtonColor(Color);
 
 pub struct DebugText;
-pub struct ButtonColor(Color);
 
 #[derive(Default)]
 struct FpsCounter {
@@ -95,7 +93,7 @@ fn update_debug_overlay(
 ) {
     fps.frames += 1;
     fps.elapsed += time.delta();
-    if fps.elapsed < 0.25 {
+    if fps.elapsed < 0.016 {
         return;
     }
 
@@ -173,7 +171,6 @@ fn handle_camera_input(
         }
 
         transform.position += movement.normalize_or_zero() * controller.speed * delta;
-        controller.last_mouse_pos = mouse_pos;
     }
 }
 
@@ -315,15 +312,6 @@ fn mut_startup(world: &mut World) {
         Button,
     ));
 
-    world.spawn_child(hud, (
-        UiNode {
-            position: UDim2::new(0.0, 0.0, 1.0, -40.0),
-            size: UDim2::new(1.0, 0.0, 0.0, 40.0),
-            ..Default::default()
-        },
-        BackgroundColor(Color::rgb_u8(20, 20, 25).with_alpha(0.9)),
-    ));
-
     spawn_debug_overlay(world);
 }
 
@@ -336,19 +324,6 @@ fn spin_spinnables(mut objects: Query<With<&mut Transform, &Spinnable>>, time: R
     for transform in objects.iter() {
         transform.rotation = (step * transform.rotation).normalize();
     }
-}
-
-fn print_time(time: Res<Time>, mut last_elapsed: Local<Duration>, window: Res<Window>) {
-    let frame = time.frame();
-    let delta_now = time.delta();
-    let elapsed = time.elapsed();
-    log::info!(
-        "frame: {frame}, delta: {delta_now}, change: {}\nsize: {}, scale: {}",
-        (elapsed - *last_elapsed).as_millis(),
-        window.size(),
-        window.scale_factor()
-    );
-    *last_elapsed = elapsed;
 }
 
 fn move_panel(time: Res<Time>, mut panels: Query<With<&mut UiNode, &Panel>>) {

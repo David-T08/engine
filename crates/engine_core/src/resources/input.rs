@@ -161,15 +161,6 @@ impl Input {
         self.cursor
     }
 
-    pub fn mouse_delta(&self) -> Vec2 {
-        self.mouse_delta
-    }
-
-    #[doc(hidden)]
-    pub fn add_mouse_delta(&mut self, delta: Vec2) {
-        self.mouse_delta += delta;
-    }
-
     #[doc(hidden)]
     pub fn clear(&mut self) {
         self.current = [false; KeyCode::COUNT];

@@ -11,5 +11,6 @@ pub mod prelude {
 }
 
 mod systems;
+mod install;
 
 pub use install::{install, register_message};

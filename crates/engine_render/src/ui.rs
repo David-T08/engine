@@ -3,6 +3,8 @@ use wgpu::Sampler;
 use wgpu::util::DeviceExt;
 
 use crate::instance::create_buffer;
+use crate::instance::ui::UiInstance;
+use crate::pipeline::{PipelineConfig, create_pipeline};
 use crate::texture::{GpuTexture, Texture};
 
 

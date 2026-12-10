@@ -13,8 +13,6 @@ use crate::extract::extract;
 use crate::prelude::*;
 use crate::gpu_assets::{GpuAssets, LoadedModel, build_gpu_assets, upload_text_atlas};
 
-pub use builder::AppBuilder;
-
 pub struct App {
     title: String,
     window: Option<PlatformWindow>,
@@ -28,7 +26,6 @@ pub struct App {
     world: World,
 
     gpu_assets: GpuAssets,
-    last_cursor_options: CursorOptions,
 }
 
 impl App {

@@ -3,6 +3,7 @@ use engine_ecs::prelude::*;
 use engine_core::scheduler::Scheduler;
 use engine_text::TextSystem;
 
+use crate::components::*;
 use crate::layout::compute_ui_layout;
 use crate::systems::interaction::pick;
 use crate::systems::text::shape_text;

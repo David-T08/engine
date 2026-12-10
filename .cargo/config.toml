@@ -4,3 +4,4 @@ RUST_BACKTRACE = "1"
 
 [alias]
 sb = "run -p sandbox"
+sbr = "run -p sandbox --release"

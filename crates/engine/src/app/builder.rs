@@ -89,8 +89,6 @@ impl AppBuilder {
             models: IdVec::new(),
             scheduler: self.scheduler,
             gpu_assets: GpuAssets::default(),
-
-            last_cursor_options: CursorOptions { locked: false }
         };
 
         init_logging();
