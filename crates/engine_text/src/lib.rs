@@ -12,7 +12,7 @@ pub mod prelude {
 pub struct TextSystem {
     font_system: FontSystem,
     swash_cache: SwashCache,
-    atlas: atlas::GlyphAtlas
+    atlas: atlas::GlyphAtlas,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -43,41 +43,47 @@ pub struct ShapedText {
 
 impl TextSystem {
     pub fn new() -> Self {
-        Self { 
+        Self {
             font_system: FontSystem::new(),
             swash_cache: SwashCache::new(),
-            atlas: GlyphAtlas::new(1024)
+            atlas: GlyphAtlas::new(1024),
         }
     }
-    
+
     pub fn shape(&mut self, request: &TextRequest) -> ShapedText {
         let font_size = request.font_size;
         if !font_size.is_finite() || font_size <= 0.0 || request.content.is_empty() {
-            return ShapedText { glyphs: Vec::new(), size: Vec2::ZERO };
+            return ShapedText {
+                glyphs: Vec::new(),
+                size: Vec2::ZERO,
+            };
         }
-    
+
         let line_height = (font_size * request.line_height).max(1.0);
         if !line_height.is_finite() {
-            return ShapedText { glyphs: Vec::new(), size: Vec2::ZERO };
+            return ShapedText {
+                glyphs: Vec::new(),
+                size: Vec2::ZERO,
+            };
         }
-        
+
         let metrics = Metrics::new(request.font_size, request.font_size * request.line_height);
         let mut buffer = Buffer::new(&mut self.font_system, metrics);
-    
+
         buffer.set_size(request.max_width, None);
         buffer.set_text(request.content, &Attrs::new(), Shaping::Advanced, None);
         buffer.shape_until_scroll(&mut self.font_system, false);
-    
+
         let mut glyphs = Vec::new();
         let mut size = Vec2::ZERO;
-    
+
         for run in buffer.layout_runs() {
             size.x = size.x.max(run.line_w);
             size.y = size.y.max(run.line_top + metrics.line_height);
-    
+
             for glyph in run.glyphs.iter() {
                 let physical = glyph.physical((0.0, 0.0), 1.0);
-    
+
                 let Some(entry) = self.atlas.get_or_insert(
                     physical.cache_key,
                     &mut self.font_system,
@@ -85,7 +91,7 @@ impl TextSystem {
                 ) else {
                     continue;
                 };
-    
+
                 glyphs.push(TextGlyph {
                     offset: Vec2::new(
                         (physical.x + entry.left) as f32,
@@ -97,7 +103,7 @@ impl TextSystem {
                 });
             }
         }
-    
+
         ShapedText { glyphs, size }
     }
 

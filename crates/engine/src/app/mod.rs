@@ -10,8 +10,8 @@ use engine_render::{DrawList, Renderer, TextureId};
 use engine_util::IdVec;
 
 use crate::extract::extract;
-use crate::prelude::*;
 use crate::gpu_assets::{GpuAssets, LoadedModel, build_gpu_assets, upload_text_atlas};
+use crate::prelude::*;
 
 pub struct App {
     title: String,
@@ -65,7 +65,7 @@ impl App {
         };
 
         self.scheduler.run(ScheduleId::First, &mut self.world);
-        
+
         build_gpu_assets(&self.world, renderer, &mut self.gpu_assets);
         upload_text_atlas(&self.world, renderer, &mut self.gpu_assets);
 
@@ -93,7 +93,11 @@ impl App {
         }
 
         let (draw_calls, mesh_instances, ui_instances) = renderer.stats();
-        *self.world.resource_mut::<RenderStats>() = RenderStats { draw_calls, mesh_instances, ui_instances };
+        *self.world.resource_mut::<RenderStats>() = RenderStats {
+            draw_calls,
+            mesh_instances,
+            ui_instances,
+        };
 
         let cursor_options = *self.world.resource::<CursorOptions>();
         if cursor_options != self.last_cursor_options {

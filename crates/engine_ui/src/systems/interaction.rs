@@ -10,7 +10,11 @@ pub fn pick(
     mut pressed_on: Local<Option<Entity>>,
     mut clicks: MessageWriter<ButtonClicked>,
 ) {
-    let cursor = if cursor_options.locked { None } else { input.cursor_position() };
+    let cursor = if cursor_options.locked {
+        None
+    } else {
+        input.cursor_position()
+    };
 
     let mut best: Option<(u32, Entity)> = None;
     if let Some(cursor) = cursor {

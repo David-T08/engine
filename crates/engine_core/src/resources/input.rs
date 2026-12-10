@@ -112,7 +112,7 @@ impl Input {
             mouse_delta: Vec2::ZERO,
             mouse_current: [false; MouseButton::COUNT],
             mouse_previous: [false; MouseButton::COUNT],
-            
+
             cursor: None,
         }
     }
@@ -140,7 +140,7 @@ impl Input {
     pub fn add_mouse_delta(&mut self, delta: Vec2) {
         self.mouse_delta += delta;
     }
-    
+
     #[inline]
     pub fn mouse_held(&self, button: MouseButton) -> bool {
         self.mouse_current[button as usize]

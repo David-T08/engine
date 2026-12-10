@@ -1,9 +1,9 @@
 pub mod interaction;
-pub mod text;
 pub mod node;
 pub mod rect;
+pub mod text;
 
 pub use interaction::*;
 pub use node::*;
-pub use text::*;
 pub use rect::*;
+pub use text::*;

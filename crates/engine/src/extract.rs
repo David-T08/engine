@@ -1,10 +1,10 @@
 use engine_core::prelude::*;
 use engine_ecs::prelude::*;
-use engine_text::prelude::*;
 use engine_render::DrawList;
 use engine_render::ids::TextureId;
 use engine_render::instance::mesh::MeshInstance;
 use engine_render::instance::ui::UiInstance;
+use engine_text::prelude::*;
 use engine_ui::prelude::*;
 
 use crate::gpu_assets::GpuAssets;
@@ -107,5 +107,7 @@ fn extract_ui(world: &World, draw_list: &mut DrawList) {
     }
 
     instances.sort_by_key(|&(index, _)| index);
-    draw_list.ui.extend(instances.into_iter().map(|(_, instance)| instance));
+    draw_list
+        .ui
+        .extend(instances.into_iter().map(|(_, instance)| instance));
 }

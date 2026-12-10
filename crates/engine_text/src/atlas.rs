@@ -117,7 +117,12 @@ impl GlyphAtlas {
                     SwashContent::Mask => [255, 255, 255, image.data[i]],
                     SwashContent::Color => {
                         let j = i * 4;
-                        [image.data[j], image.data[j + 1], image.data[j + 2], image.data[j + 3]]
+                        [
+                            image.data[j],
+                            image.data[j + 1],
+                            image.data[j + 2],
+                            image.data[j + 3],
+                        ]
                     }
                     SwashContent::SubpixelMask => [255, 255, 255, image.data[i * 4]],
                 };
@@ -167,7 +172,11 @@ mod tests {
         buffer.shape_until_scroll(font_system, false);
         buffer
             .layout_runs()
-            .flat_map(|run| run.glyphs.iter().map(|g| g.physical((0.0, 0.0), 1.0).cache_key))
+            .flat_map(|run| {
+                run.glyphs
+                    .iter()
+                    .map(|g| g.physical((0.0, 0.0), 1.0).cache_key)
+            })
             .collect()
     }
 
@@ -186,7 +195,10 @@ mod tests {
 
         let a2 = atlas.get_or_insert(k[0], &mut fs, &mut cache).unwrap();
         assert_eq!(a1.uv_min, a2.uv_min);
-        assert!(atlas.take_dirty().is_none(), "cached glyph must not dirty the atlas");
+        assert!(
+            atlas.take_dirty().is_none(),
+            "cached glyph must not dirty the atlas"
+        );
 
         assert!(a1.uv_max.x > a1.uv_min.x && a1.uv_max.y > a1.uv_min.y);
         assert!(atlas.pixels().chunks(4).any(|p| p[3] > 0));
@@ -196,7 +208,10 @@ mod tests {
     fn white_block_is_reserved_and_white_around_its_center() {
         let mut atlas = GlyphAtlas::new(256);
 
-        assert!(atlas.take_dirty().is_some(), "new atlas must upload the white block");
+        assert!(
+            atlas.take_dirty().is_some(),
+            "new atlas must upload the white block"
+        );
 
         let center = atlas.white_uv() * atlas.size() as f32;
         for dy in [-1.0, 0.0] {

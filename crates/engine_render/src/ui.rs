@@ -7,7 +7,6 @@ use crate::instance::ui::UiInstance;
 use crate::pipeline::{PipelineConfig, create_pipeline};
 use crate::texture::{GpuTexture, Texture};
 
-
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Pod, Zeroable)]
 struct ScreenUniform {
@@ -17,10 +16,10 @@ struct ScreenUniform {
 
 pub(crate) struct UiRenderer {
     pipeline: wgpu::RenderPipeline,
-    
+
     screen_buffer: wgpu::Buffer,
     screen_bind_group: wgpu::BindGroup,
-    
+
     instance_buffer: wgpu::Buffer,
     instance_capacity: usize,
 }
@@ -28,7 +27,13 @@ pub(crate) struct UiRenderer {
 impl UiRenderer {
     const INITIAL_CAPACITY: usize = 256;
 
-    pub fn new(device: &wgpu::Device, format: wgpu::TextureFormat, width: u32, height: u32, texture_layout: &wgpu::BindGroupLayout) -> Self {
+    pub fn new(
+        device: &wgpu::Device,
+        format: wgpu::TextureFormat,
+        width: u32,
+        height: u32,
+        texture_layout: &wgpu::BindGroupLayout,
+    ) -> Self {
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("ui shader"),
             source: wgpu::ShaderSource::Wgsl(include_str!("shaders/ui.wgsl").into()),
@@ -122,7 +127,7 @@ impl UiRenderer {
         encoder: &mut wgpu::CommandEncoder,
         view: &wgpu::TextureView,
         rects: &[UiInstance],
-        texture: &wgpu::BindGroup
+        texture: &wgpu::BindGroup,
     ) {
         if rects.is_empty() {
             return;

@@ -52,27 +52,37 @@ fn main() {
 fn spawn_debug_overlay(world: &mut World) {
     let root = world.spawn((UiRoot { order: 100 },));
 
-    let bar = world.spawn_child(root, (
-        UiNode {
-            position: UDim2::new(0.0, 0.0, 1.0, -24.0),
-            size: UDim2::new(1.0, 0.0, 0.0, 24.0),
-            ..Default::default()
-        },
-        BackgroundColor(Color::BLACK.with_alpha(0.6)),
-    ));
+    let bar = world.spawn_child(
+        root,
+        (
+            UiNode {
+                position: UDim2::new(0.0, 0.0, 1.0, -24.0),
+                size: UDim2::new(1.0, 0.0, 0.0, 24.0),
+                ..Default::default()
+            },
+            BackgroundColor(Color::BLACK.with_alpha(0.6)),
+        ),
+    );
 
-    world.spawn_child(bar, (
-        UiNode {
-            position: UDim2::from_offset(8.0, 4.0),
-            size: UDim2::new(1.0, -16.0, 1.0, -4.0),
-            ..Default::default()
-        },
-        Text::new("").with_size(13.0).with_color(Color::rgb_u8(200, 255, 200)),
-        DebugText,
-    ));
+    world.spawn_child(
+        bar,
+        (
+            UiNode {
+                position: UDim2::from_offset(8.0, 4.0),
+                size: UDim2::new(1.0, -16.0, 1.0, -4.0),
+                ..Default::default()
+            },
+            Text::new("")
+                .with_size(13.0)
+                .with_color(Color::rgb_u8(200, 255, 200)),
+            DebugText,
+        ),
+    );
 }
 
-fn color_buttons(mut buttons: Query<With<(&Interaction, &ButtonColor, &mut BackgroundColor), &Button>>) {
+fn color_buttons(
+    mut buttons: Query<With<(&Interaction, &ButtonColor, &mut BackgroundColor), &Button>>,
+) {
     for (interaction, base, background) in buttons.iter() {
         background.0 = match interaction {
             Interaction::Pressed => base.0.darken(0.35),
@@ -279,38 +289,48 @@ fn mut_startup(world: &mut World) {
             Button,
         ),
     );
-    
-    world.spawn_child(panel, (
-        UiNode {
-            position: UDim2::from_offset(20.0, 20.0),
-            size: UDim2::from_offset(150.0, 80.0),
-            ..Default::default()
-        },
-        BackgroundColor(Color::RED),
-        ButtonColor(Color::RED),
-        Button,
-        Text::new("Red").with_size(24.0),
-    ));
 
-    world.spawn_child(panel, (
-        UiNode {
-            position: UDim2::from_offset(10.0, 150.0),
-            size: UDim2::from_offset(280.0, 40.0),
-            ..Default::default()
-        },
-        Text::new("This is a longer sentence that should wrap inside the panel.").with_size(14.0),
-    ));
-    
-    world.spawn_child(panel, (
-        UiNode {
-            position: UDim2::from_offset(100.0, 60.0),
-            size: UDim2::from_offset(150.0, 80.0),
-            ..Default::default()
-        },
-        BackgroundColor(Color::BLUE.with_alpha(0.8)),
-        ButtonColor(Color::BLUE.with_alpha(0.8)),
-        Button,
-    ));
+    world.spawn_child(
+        panel,
+        (
+            UiNode {
+                position: UDim2::from_offset(20.0, 20.0),
+                size: UDim2::from_offset(150.0, 80.0),
+                ..Default::default()
+            },
+            BackgroundColor(Color::RED),
+            ButtonColor(Color::RED),
+            Button,
+            Text::new("Red").with_size(24.0),
+        ),
+    );
+
+    world.spawn_child(
+        panel,
+        (
+            UiNode {
+                position: UDim2::from_offset(10.0, 150.0),
+                size: UDim2::from_offset(280.0, 40.0),
+                ..Default::default()
+            },
+            Text::new("This is a longer sentence that should wrap inside the panel.")
+                .with_size(14.0),
+        ),
+    );
+
+    world.spawn_child(
+        panel,
+        (
+            UiNode {
+                position: UDim2::from_offset(100.0, 60.0),
+                size: UDim2::from_offset(150.0, 80.0),
+                ..Default::default()
+            },
+            BackgroundColor(Color::BLUE.with_alpha(0.8)),
+            ButtonColor(Color::BLUE.with_alpha(0.8)),
+            Button,
+        ),
+    );
 
     spawn_debug_overlay(world);
 }

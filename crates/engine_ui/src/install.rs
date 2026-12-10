@@ -1,6 +1,6 @@
 use engine_core::scheduler::ScheduleId::{PostUpdate, PreUpdate};
-use engine_ecs::prelude::*;
 use engine_core::scheduler::Scheduler;
+use engine_ecs::prelude::*;
 use engine_text::TextSystem;
 
 use crate::components::*;
