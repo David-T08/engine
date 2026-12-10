@@ -15,3 +15,4 @@ engine_ui.workspace = true
 env_logger = "0.11.11"
 glam = "0.34.1"
 log = "0.4.34"
+engine_text.workspace = true

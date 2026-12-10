@@ -1,9 +1,10 @@
 use bytemuck::{Pod, Zeroable};
+use wgpu::Sampler;
 use wgpu::util::DeviceExt;
 
 use crate::instance::create_buffer;
-use crate::instance::ui::UiInstance;
-use crate::pipeline::{PipelineConfig, create_pipeline};
+use crate::texture::{GpuTexture, Texture};
+
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Pod, Zeroable)]
@@ -14,8 +15,10 @@ struct ScreenUniform {
 
 pub(crate) struct UiRenderer {
     pipeline: wgpu::RenderPipeline,
+    
     screen_buffer: wgpu::Buffer,
     screen_bind_group: wgpu::BindGroup,
+    
     instance_buffer: wgpu::Buffer,
     instance_capacity: usize,
 }
@@ -23,12 +26,7 @@ pub(crate) struct UiRenderer {
 impl UiRenderer {
     const INITIAL_CAPACITY: usize = 256;
 
-    pub fn new(
-        device: &wgpu::Device,
-        format: wgpu::TextureFormat,
-        width: u32,
-        height: u32,
-    ) -> Self {
+    pub fn new(device: &wgpu::Device, format: wgpu::TextureFormat, width: u32, height: u32, texture_layout: &wgpu::BindGroupLayout) -> Self {
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("ui shader"),
             source: wgpu::ShaderSource::Wgsl(include_str!("shaders/ui.wgsl").into()),
@@ -70,7 +68,7 @@ impl UiRenderer {
 
         let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("ui pipeline layout"),
-            bind_group_layouts: &[Some(&screen_layout)],
+            bind_group_layouts: &[Some(&screen_layout), Some(texture_layout)],
             immediate_size: 0,
         });
 
@@ -122,6 +120,7 @@ impl UiRenderer {
         encoder: &mut wgpu::CommandEncoder,
         view: &wgpu::TextureView,
         rects: &[UiInstance],
+        texture: &wgpu::BindGroup
     ) {
         if rects.is_empty() {
             return;
@@ -153,6 +152,7 @@ impl UiRenderer {
 
         pass.set_pipeline(&self.pipeline);
         pass.set_bind_group(0, &self.screen_bind_group, &[]);
+        pass.set_bind_group(1, texture, &[]);
         pass.set_vertex_buffer(0, self.instance_buffer.slice(..));
         pass.draw(0..4, 0..rects.len() as u32);
     }

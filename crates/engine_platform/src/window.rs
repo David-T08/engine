@@ -30,6 +30,19 @@ impl PlatformWindow {
         (size.width, size.height)
     }
 
+    pub fn set_cursor_locked(&self, locked: bool) {
+        if locked {
+            let _ = self
+                .window
+                .set_cursor_grab(CursorGrabMode::Locked)
+                .or_else(|_| self.window.set_cursor_grab(CursorGrabMode::Confined));
+            self.window.set_cursor_visible(false);
+        } else {
+            let _ = self.window.set_cursor_grab(CursorGrabMode::None);
+            self.window.set_cursor_visible(true);
+        }
+    }
+
     pub(crate) fn request_redraw(&self) {
         self.window.request_redraw();
     }

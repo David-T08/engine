@@ -6,4 +6,5 @@ edition = "2024"
 [dependencies]
 engine_ecs.workspace = true
 engine_core.workspace = true
+engine_text.workspace = true
 glam.workspace = true

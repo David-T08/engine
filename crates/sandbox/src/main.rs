@@ -9,10 +9,18 @@ pub struct MovePanel;
 
 pub struct ButtonColor(Color);
 
+pub struct DebugText;
+pub struct ButtonColor(Color);
+
+#[derive(Default)]
+struct FpsCounter {
+    frames: u32,
+    elapsed: f32,
+}
+
 struct CameraController {
     speed: f32,
     sensitivity: f32,
-    last_mouse_pos: Vec2,
 
     yaw: f32,
     pitch: f32,
@@ -26,7 +34,6 @@ impl CameraController {
             pitch: 0.0,
 
             sensitivity,
-            last_mouse_pos: Vec2::ZERO,
         }
     }
 }
@@ -37,29 +44,34 @@ fn main() {
         .startup(mut_startup)
         .update(handle_camera_input)
         .update(spin_spinnables)
-        .update(print_mouse)
+        .update(update_debug_overlay)
         .update(color_buttons)
-        .update(on_click)
         // .fixed_update(print_time)
         .update(move_panel)
         .run();
 }
 
-fn on_click(
-    mut clicks: MessageReader<ButtonClicked>,
-    buttons: Query<&ButtonColor>,
-) {
-    for ButtonClicked(entity) in clicks.read() {
-        log::info!("clicked {entity:?}");
-    }
-}
+fn spawn_debug_overlay(world: &mut World) {
+    let root = world.spawn((UiRoot { order: 100 },));
 
-fn print_mouse(input: Res<Input>, mut panels: Query<With<&mut UiNode, &MovePanel>>) {
-    if let Some(p) = input.cursor_position() {
-        for panel in panels.iter() {
-            panel.position = UDim2::from_offset(p.x, p.y)
-        }
-    }
+    let bar = world.spawn_child(root, (
+        UiNode {
+            position: UDim2::new(0.0, 0.0, 1.0, -24.0),
+            size: UDim2::new(1.0, 0.0, 0.0, 24.0),
+            ..Default::default()
+        },
+        BackgroundColor(Color::BLACK.with_alpha(0.6)),
+    ));
+
+    world.spawn_child(bar, (
+        UiNode {
+            position: UDim2::from_offset(8.0, 4.0),
+            size: UDim2::new(1.0, -16.0, 1.0, -4.0),
+            ..Default::default()
+        },
+        Text::new("").with_size(13.0).with_color(Color::rgb_u8(200, 255, 200)),
+        DebugText,
+    ));
 }
 
 fn color_buttons(mut buttons: Query<With<(&Interaction, &ButtonColor, &mut BackgroundColor), &Button>>) {
@@ -72,16 +84,54 @@ fn color_buttons(mut buttons: Query<With<(&Interaction, &ButtonColor, &mut Backg
     }
 }
 
+fn update_debug_overlay(
+    time: Res<Time>,
+    stats: Res<RenderStats>,
+    window: Res<Window>,
+    input: Res<Input>,
+    mut entities: Query<Entity>,
+    mut texts: Query<With<&mut Text, &DebugText>>,
+    mut fps: Local<FpsCounter>,
+) {
+    fps.frames += 1;
+    fps.elapsed += time.delta();
+    if fps.elapsed < 0.25 {
+        return;
+    }
+
+    let frames_per_second = fps.frames as f32 / fps.elapsed;
+    let frame_ms = 1000.0 * fps.elapsed / fps.frames as f32;
+    fps.frames = 0;
+    fps.elapsed = 0.0;
+
+    let entity_count = entities.iter().count();
+    let size = window.size();
+    let cursor = match input.cursor_position() {
+        Some(p) => format!("{:.0},{:.0}", p.x, p.y),
+        None => "-".to_string(),
+    };
+
+    let line = format!(
+        "FPS {frames_per_second:.0} ({frame_ms:.2} ms)  |  draws {}  |  meshes {}  |  ui {}  |  entities {entity_count}  |  {}x{} @{:.2}x  |  cursor {cursor}",
+        stats.draw_calls,
+        stats.mesh_instances,
+        stats.ui_instances,
+        size.x,
+        size.y,
+        window.scale_factor(),
+    );
+
+    for text in texts.iter() {
+        text.content = line.clone();
+    }
+}
+
 fn handle_camera_input(
     input: Res<Input>,
     time: Res<Time>,
     mut cursor: ResMut<CursorOptions>,
     mut cameras: Query<With<(&mut Transform, &mut CameraController), &MainCamera>>,
 ) {
-    let Some(mouse_pos) = input.cursor_position() else {
-        return;
-    };
-
     if input.mouse_held(MouseButton::Right) {
         cursor.locked = true;
     } else {
@@ -233,45 +283,48 @@ fn mut_startup(world: &mut World) {
         ),
     );
     
-    world.spawn_child(
-        panel,
-        (
-            UiNode {
-                position: UDim2::from_offset(100.0, 60.0),
-                size: UDim2::from_offset(150.0, 80.0),
-                ..Default::default()
-            },
-            BackgroundColor(Color::BLUE.with_alpha(0.8)),
-            ButtonColor(Color::BLUE.with_alpha(0.8)),
-            Button,
-        ),
-    );
+    world.spawn_child(panel, (
+        UiNode {
+            position: UDim2::from_offset(20.0, 20.0),
+            size: UDim2::from_offset(150.0, 80.0),
+            ..Default::default()
+        },
+        BackgroundColor(Color::RED),
+        ButtonColor(Color::RED),
+        Button,
+        Text::new("Red").with_size(24.0),
+    ));
 
-    world.spawn_child(
-        hud,
-        (
-            UiNode {
-                position: UDim2::new(0.0, 0.0, 1.0, -40.0),
-                size: UDim2::new(1.0, 0.0, 0.0, 40.0),
-                ..Default::default()
-            },
-            BackgroundColor(Color::rgb_u8(20, 20, 25).with_alpha(0.9)),
-        ),
-    );
+    world.spawn_child(panel, (
+        UiNode {
+            position: UDim2::from_offset(10.0, 150.0),
+            size: UDim2::from_offset(280.0, 40.0),
+            ..Default::default()
+        },
+        Text::new("This is a longer sentence that should wrap inside the panel.").with_size(14.0),
+    ));
+    
+    world.spawn_child(panel, (
+        UiNode {
+            position: UDim2::from_offset(100.0, 60.0),
+            size: UDim2::from_offset(150.0, 80.0),
+            ..Default::default()
+        },
+        BackgroundColor(Color::BLUE.with_alpha(0.8)),
+        ButtonColor(Color::BLUE.with_alpha(0.8)),
+        Button,
+    ));
 
-    let overlay = world.spawn((UiRoot { order: 10 },));
-    world.spawn_child(
-        overlay,
-        (
-            UiNode {
-                position: UDim2::CENTER,
-                size: UDim2::from_offset(100.0, 100.0),
-                anchor_point: Vec2::splat(0.5),
-            },
-            // MovePanel,
-            BackgroundColor(Color::hex("#ffcc00").unwrap()),
-        ),
-    );
+    world.spawn_child(hud, (
+        UiNode {
+            position: UDim2::new(0.0, 0.0, 1.0, -40.0),
+            size: UDim2::new(1.0, 0.0, 0.0, 40.0),
+            ..Default::default()
+        },
+        BackgroundColor(Color::rgb_u8(20, 20, 25).with_alpha(0.9)),
+    ));
+
+    spawn_debug_overlay(world);
 }
 
 fn spin_spinnables(mut objects: Query<With<&mut Transform, &Spinnable>>, time: Res<Time>) {

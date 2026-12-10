@@ -1,5 +1,6 @@
+use engine_assets::ColorSpace;
 use engine_util::{Id, IdCounter, IdVec};
-use glam::Mat4;
+use glam::{Mat4, UVec2};
 use wgpu::util::DeviceExt;
 
 use crate::camera::CameraResources;
@@ -61,7 +62,6 @@ pub struct Renderer {
     wireframe: bool,
 
     texture_bind_group_layout: wgpu::BindGroupLayout,
-
     samplers: Samplers,
 
     texture_ids: IdCounter,
@@ -81,10 +81,49 @@ pub struct Renderer {
 
     camera: CameraResources,
     mesh_pipelines: MeshPipelines,
+    
     ui: UiRenderer,
+    ui_texture: Option<TextureId>,
+
+    last_draw_calls: u32,
+    last_mesh_instances: u32,
+    last_ui_instances: u32,
 }
 
 impl Renderer {
+    pub fn create_texture(&mut self, width: u32, height: u32, color_space: ColorSpace, sampler: SamplerKind) -> TextureId {
+        let format = match color_space {
+            ColorSpace::Srgb => wgpu::TextureFormat::Rgba8UnormSrgb,
+            ColorSpace::Linear => wgpu::TextureFormat::Rgba8Unorm,
+        };
+        let texture = Texture::empty(&self.device, width, height, format, "runtime texture");
+    
+        let bind_group = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: None,
+            layout: &self.texture_bind_group_layout,
+            entries: &[
+                wgpu::BindGroupEntry { binding: 0, resource: wgpu::BindingResource::TextureView(&texture.view) },
+                wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::Sampler(self.samplers.get(sampler)) },
+            ],
+        });
+    
+        let id = TextureId::from_raw(self.texture_ids.next());
+        self.textures.insert(id, GpuTexture { texture, bind_group });
+        
+        id
+    }
+    
+    pub fn update_texture(&mut self, id: TextureId, origin: UVec2, size: UVec2, data: &[u8], offset: u64, bytes_per_row: u32) {
+        match self.textures.get(id) {
+            Some(gpu) => gpu.texture.write_region(&self.queue, origin, size, data, offset, bytes_per_row),
+            None => log::warn!("update_texture: unknown texture {id}"),
+        }
+    }
+    
+    pub fn set_ui_texture(&mut self, id: TextureId) {
+        self.ui_texture = Some(id);
+    }
+    
     pub fn upload_texture(&mut self, image: &engine_assets::Image) -> TextureId {
         use engine_assets::{Filter, Wrap};
         let format = match image.color_space {
@@ -266,20 +305,11 @@ impl Renderer {
 
         let camera = CameraResources::new(&device);
         let texture_bind_group_layout = texture::create_texture_bind_group_layout(&device);
-        let mesh_pipelines = MeshPipelines::new(
-            &device,
-            config.format,
-            &camera.layout,
-            &texture_bind_group_layout,
-        );
-        let ui = UiRenderer::new(&device, config.format, width, height);
-        let instance_buffer = create_buffer::<InstanceRaw>(
-            &device,
-            Renderer::INITIAL_INSTANCE_CAPACITY,
-            "instance buffer",
-        );
+        let mesh_pipelines = MeshPipelines::new(&device, config.format, &camera.layout, &texture_bind_group_layout);
+        let instance_buffer = create_buffer::<InstanceRaw>(&device, Renderer::INITIAL_INSTANCE_CAPACITY, "instance buffer");
         let samplers = Samplers::new(&device);
         let depth_view = Texture::create_depth_view(&device, width, height);
+        let ui = UiRenderer::new(&device, config.format, width, height, &texture_bind_group_layout);
 
         Ok(Self {
             surface,
@@ -309,7 +339,13 @@ impl Renderer {
 
             camera,
             mesh_pipelines,
+            
             ui,
+            ui_texture: None,
+
+            last_draw_calls: 0,
+            last_mesh_instances: 0,
+            last_ui_instances: 0,
         })
     }
 
@@ -445,16 +481,22 @@ impl Renderer {
             }
         }
 
-        self.ui.render(
-            &self.device,
-            &self.queue,
-            &mut encoder,
-            &view,
-            &draw_list.ui,
-        );
+        let ui_bind_group = self
+            .ui_texture
+            .and_then(|id| self.textures.get(id))
+            .or_else(|| self.textures.get(TextureId::MISSING))
+            .map(|t| &t.bind_group);
+        
+        if let Some(bind_group) = ui_bind_group {
+            self.ui.render(&self.device, &self.queue, &mut encoder, &view, &draw_list.ui, bind_group);
+        }
 
         self.queue.submit(std::iter::once(encoder.finish()));
         self.queue.present(output);
+
+        self.last_draw_calls = self.batches.len() as u32 + u32::from(!draw_list.ui.is_empty());
+        self.last_mesh_instances = self.instance_scratch.len() as u32;
+        self.last_ui_instances = draw_list.ui.len() as u32;
 
         Ok(())
     }
@@ -466,5 +508,13 @@ impl Renderer {
                 create_buffer::<InstanceRaw>(&self.device, new_capacity, "instance buffer");
             self.instance_capacity = new_capacity;
         }
+    }
+
+    pub fn stats(&self) -> (u32, u32, u32) {
+        (
+            self.last_draw_calls,
+            self.last_mesh_instances,
+            self.last_ui_instances,
+        )
     }
 }

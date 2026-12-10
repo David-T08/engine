@@ -1,0 +1,10 @@
+[package]
+name = "engine_text"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+cosmic-text.workspace = true
+etagere.workspace = true
+glam.workspace = true
+log.workspace = true
