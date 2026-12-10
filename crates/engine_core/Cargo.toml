@@ -10,3 +10,5 @@ strum = { version = "0.28.0", features = ["derive"] }
 
 engine_ecs.workspace = true
 engine_assets.workspace = true
+
+license.workspace = true

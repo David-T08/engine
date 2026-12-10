@@ -15,3 +15,5 @@ bytemuck.workspace = true
 glam.workspace = true
 engine_assets.workspace = true
 engine_util.workspace = true
+
+license.workspace = true

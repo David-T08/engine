@@ -8,6 +8,9 @@ opt-level = 3
 [profile.release]
 debug = true
 
+[workspace.package]
+license = "MIT OR Apache-2.0"
+
 [workspace.dependencies]
 wgpu = "30.0"
 log = "0.4.34"

@@ -7,3 +7,5 @@ edition = "2024"
 atomic_refcell = "0.1.14"
 hecs.workspace = true
 variadics_please.workspace = true
+
+license.workspace = true

@@ -8,3 +8,5 @@ cosmic-text.workspace = true
 etagere.workspace = true
 glam.workspace = true
 log.workspace = true
+
+license.workspace = true

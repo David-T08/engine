@@ -66,3 +66,7 @@ cargo test
 This is a work in progress and not intended for use in real projects. Planned
 work includes window and exit handling, lighting, UI layout containers,
 scrolling and text input, scenes, scripting, and eventually the editor.
+
+## License
+
+Licensed under either of [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option.
