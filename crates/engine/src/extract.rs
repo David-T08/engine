@@ -6,6 +6,7 @@ use engine_render::instance::mesh::MeshInstance;
 use engine_render::instance::ui::UiInstance;
 use engine_text::prelude::*;
 use engine_ui::prelude::*;
+use glam::Vec2;
 
 use crate::gpu_assets::GpuAssets;
 
@@ -90,12 +91,14 @@ fn extract_ui(world: &World, draw_list: &mut DrawList) {
         }
 
         if let (Some(text), Some(computed_text)) = (text, computed_text) {
+            let y_offset = ((rect.size.y - computed_text.size().y) * text.align_y.factor()).round();
+            
             let color = text.color.to_linear();
             for glyph in computed_text.glyphs() {
                 instances.push((
                     index,
                     UiInstance {
-                        position: (rect.position + glyph.offset).to_array(),
+                        position: (rect.position + glyph.offset + Vec2::new(0.0, y_offset)).to_array(),
                         size: glyph.size.to_array(),
                         color,
                         uv_min: glyph.uv_min.to_array(),

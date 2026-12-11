@@ -1,8 +1,18 @@
 use engine_core::prelude::*;
 use engine_ecs::prelude::*;
-use engine_text::{TextRequest, TextSystem};
+use engine_text::{TextAlign, TextRequest, TextSystem};
 
 use crate::prelude::*;
+
+impl From<TextAlignX> for TextAlign {
+    fn from(value: TextAlignX) -> Self {
+        match value {
+            TextAlignX::Left => Self::Left,
+            TextAlignX::Center => Self::Center,
+            TextAlignX::Right => Self::Right,
+        }
+    }
+}
 
 pub fn shape_text(
     window: Res<Window>,
@@ -21,7 +31,7 @@ pub fn shape_text(
         let font_size = text.font_size * scale;
         let wrap_width = rect.size.x;
 
-        if computed.is_shaped_with(&text.content, font_size, wrap_width, generation) {
+        if computed.is_shaped_with(&text.content, font_size, text.line_height, wrap_width, generation, text.align_x) {
             continue;
         }
 
@@ -30,6 +40,7 @@ pub fn shape_text(
             font_size,
             line_height: text.line_height,
             max_width: Some(wrap_width),
+            align: text.align_x.into()
         });
 
         computed.set(
@@ -40,6 +51,8 @@ pub fn shape_text(
                 font_size,
                 wrap_width,
                 atlas_generation: generation,
+                line_height: text.line_height,
+                align_x: text.align_x,
             },
         );
     }

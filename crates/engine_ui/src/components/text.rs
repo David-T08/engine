@@ -40,9 +40,9 @@ impl TextAlignY {
 
 #[derive(Debug, Clone)]
 pub struct Text {
+    pub color: Color,
     pub content: String,
     pub font_size: f32,
-    pub color: Color,
     pub line_height: f32,
 
     pub align_x: TextAlignX,
@@ -136,6 +136,8 @@ pub(crate) struct ShapedWith {
     pub font_size: f32,
     pub wrap_width: f32,
     pub atlas_generation: u32,
+    pub line_height: f32,
+    pub align_x: TextAlignX,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -166,11 +168,15 @@ impl ComputedText {
         &self,
         content: &str,
         font_size: f32,
+        line_height: f32,
         wrap_width: f32,
         generation: u32,
+        align_x: TextAlignX,
     ) -> bool {
         self.shaped_with.as_ref().is_some_and(|s| {
             s.content == content
+                && s.line_height == line_height
+                && s.align_x == align_x
                 && s.font_size == font_size
                 && s.wrap_width == wrap_width
                 && s.atlas_generation == generation

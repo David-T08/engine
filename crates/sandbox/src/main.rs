@@ -301,7 +301,7 @@ fn mut_startup(world: &mut World) {
             BackgroundColor(Color::RED),
             ButtonColor(Color::RED),
             Button,
-            Text::new("Red").with_size(24.0),
+            Text::new("Red").with_size(24.0).align_center(),
         ),
     );
 
@@ -314,7 +314,7 @@ fn mut_startup(world: &mut World) {
                 ..Default::default()
             },
             Text::new("This is a longer sentence that should wrap inside the panel.")
-                .with_size(14.0),
+                .with_size(14.0).align_center_x(),
         ),
     );
 

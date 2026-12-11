@@ -9,6 +9,14 @@ pub mod prelude {
     pub use crate::TextSystem;
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum TextAlign {
+    #[default]
+    Left,
+    Center,
+    Right,
+}
+
 pub struct TextSystem {
     font_system: FontSystem,
     swash_cache: SwashCache,
@@ -35,6 +43,9 @@ pub struct TextRequest<'a> {
 
     /// Maximum line width in physical pixels before wrapping
     pub max_width: Option<f32>,
+
+    /// Horizontal text alignment
+    pub align: TextAlign,
 }
 pub struct ShapedText {
     pub glyphs: Vec<TextGlyph>,
@@ -70,8 +81,14 @@ impl TextSystem {
         let metrics = Metrics::new(request.font_size, request.font_size * request.line_height);
         let mut buffer = Buffer::new(&mut self.font_system, metrics);
 
+        let align = match request.align {
+            TextAlign::Left => cosmic_text::Align::Left,
+            TextAlign::Center => cosmic_text::Align::Center,
+            TextAlign::Right => cosmic_text::Align::Right,
+        };
+
         buffer.set_size(request.max_width, None);
-        buffer.set_text(request.content, &Attrs::new(), Shaping::Advanced, None);
+        buffer.set_text(request.content, &Attrs::new(), Shaping::Advanced, Some(align));
         buffer.shape_until_scroll(&mut self.font_system, false);
 
         let mut glyphs = Vec::new();
