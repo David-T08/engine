@@ -2,11 +2,9 @@ use std::io::Write;
 use std::sync::OnceLock;
 use std::time::Instant;
 
-use engine_core::scheduler::ScheduleId::First;
 use engine_core::scheduler::Scheduler;
 use engine_ecs::resource::Resource;
 use engine_render::DrawList;
-use engine_util::IdVec;
 
 use crate::gpu_assets::GpuAssets;
 use crate::prelude::*;
@@ -85,15 +83,14 @@ impl AppBuilder {
             draw_list: DrawList::new(),
             last_cursor_options: CursorOptions::default(),
 
-            textures: IdVec::new(),
-            models: IdVec::new(),
             scheduler: self.scheduler,
             gpu_assets: GpuAssets::default(),
+            app_exit_cursor: 0,
         };
 
         init_logging();
 
-        engine_platform::run(app)
+        engine_platform::run(app);
     }
 }
 

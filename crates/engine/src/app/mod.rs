@@ -1,11 +1,13 @@
 pub mod builder;
 mod events;
 
-use std::process::exit;
+
+use std::process::ExitCode;
 
 pub use builder::AppBuilder;
 use engine_core::scheduler::Scheduler;
 use engine_platform::window::PlatformWindow;
+use engine_platform::FrameResult;
 use engine_render::{DrawList, Renderer, TextureId};
 use engine_util::IdVec;
 
@@ -20,12 +22,11 @@ pub struct App {
     draw_list: DrawList,
     last_cursor_options: CursorOptions,
 
-    models: IdVec<Handle<Model>, LoadedModel>,
-    textures: IdVec<Handle<Image>, TextureId>,
     scheduler: Scheduler,
     world: World,
 
     gpu_assets: GpuAssets,
+    app_exit_cursor: usize,
 }
 
 impl App {
@@ -57,11 +58,11 @@ impl App {
         self.scheduler.run(ScheduleId::Startup, &mut self.world);
     }
 
-    pub(crate) fn tick(&mut self, input: &Input) {
+    pub(crate) fn tick(&mut self, input: &Input) -> FrameResult {
         *self.world.resource_mut::<Input>() = *input;
 
         let Some(renderer) = self.renderer.as_mut() else {
-            return;
+            return FrameResult::Continue;
         };
 
         self.scheduler.run(ScheduleId::First, &mut self.world);
@@ -88,7 +89,7 @@ impl App {
             Ok(_) => {}
             Err(e) => {
                 log::error!("{e}");
-                exit(1)
+                return FrameResult::Exit(ExitCode::FAILURE)
             }
         }
 
@@ -106,11 +107,23 @@ impl App {
                 self.last_cursor_options = cursor_options;
             }
         }
+
+        let messages = self.world.resource::<Messages<AppExit>>();
+        let exit = messages.read_from(self.app_exit_cursor).last().copied();
+        self.app_exit_cursor = messages.count();
+        
+        if let Some(exit) = exit {
+            return FrameResult::Exit(match exit {
+                AppExit::Success => ExitCode::SUCCESS,
+                AppExit::Error(code) => ExitCode::from(code),
+            });
+        }
+
+        FrameResult::Continue
     }
 
     pub(crate) fn resize(&mut self, width: u32, height: u32) {
-        let mut window = self.world.resource_mut::<Window>();
-        window.set_size(Vec2::new(width as f32, height as f32));
+        self.world.resource_mut::<Window>().set_size(Vec2::new(width as f32, height as f32));
 
         if let Some(r) = self.renderer.as_mut() {
             r.resize(width, height);

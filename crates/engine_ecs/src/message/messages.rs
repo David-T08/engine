@@ -34,6 +34,10 @@ impl<M: Message> Messages<M> {
             .filter(move |m| m.id >= id)
             .map(|m| &m.message)
     }
+
+    pub fn count(&self) -> usize {
+        self.count
+    }
 }
 
 impl<M: Message> Default for Messages<M> {

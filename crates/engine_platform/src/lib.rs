@@ -1,3 +1,5 @@
+use std::process::ExitCode;
+
 use engine_core::prelude::Input;
 use glam::Vec2;
 use winit::application::ApplicationHandler;
@@ -13,14 +15,22 @@ pub mod window;
 pub trait Application {
     fn init(&mut self, window: PlatformWindow);
     fn resize(&mut self, width: u32, height: u32);
-    fn frame(&mut self, input: &Input);
+    fn frame(&mut self, input: &Input) -> FrameResult;
     fn scale_factor_changed(&mut self, new: f32);
+    fn close_requested(&mut self);
+}
+
+pub enum FrameResult {
+    Continue,
+    Exit(ExitCode),
 }
 
 struct PlatformApp<T: Application> {
     app: T,
     window: Option<PlatformWindow>,
     input: Input,
+
+    exit_code: Option<ExitCode>,
 }
 
 impl<T: Application> ApplicationHandler for PlatformApp<T> {
@@ -43,8 +53,6 @@ impl<T: Application> ApplicationHandler for PlatformApp<T> {
 
     fn window_event(&mut self, event_loop: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
         match event {
-            WindowEvent::CloseRequested => event_loop.exit(),
-
             WindowEvent::Resized(size) => {
                 self.app.resize(size.width, size.height);
             }
@@ -97,12 +105,24 @@ impl<T: Application> ApplicationHandler for PlatformApp<T> {
             }
 
             WindowEvent::RedrawRequested => {
-                self.app.frame(&self.input);
+                let result = self.app.frame(&self.input);
                 self.input.next_frame();
-
+                
+                if let FrameResult::Exit(e) = result {
+                    self.exit_code = Some(e);
+                    event_loop.exit();
+                    
+                    return
+                }
+                
                 if let Some(window) = &self.window {
                     window.request_redraw();
                 }
+            }
+
+            WindowEvent::CloseRequested => {
+                log::info!("winit requested close");
+                self.app.close_requested();
             }
 
             _ => {}
@@ -117,14 +137,17 @@ impl<T: Application> ApplicationHandler for PlatformApp<T> {
     }
 }
 
-pub fn run<T: Application>(app: T) {
+pub fn run<T: Application>(app: T) -> ExitCode {
     let event_loop = EventLoop::new().expect("failed to create event loop");
 
     let mut platform = PlatformApp {
         app,
         window: None,
         input: Input::new(),
+
+        exit_code: None,
     };
 
     event_loop.run_app(&mut platform).expect("event loop error");
+    platform.exit_code.unwrap_or(ExitCode::SUCCESS)
 }
